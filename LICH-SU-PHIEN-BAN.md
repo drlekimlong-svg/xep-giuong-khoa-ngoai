@@ -23,6 +23,24 @@ Các địa chỉ này cùng một trang web nên trên cùng một máy, bản 
 
 ---
 
+## 2.9-thu2 — 16/11/2026 — Khung chọn người bệnh cho nhóm: sắp theo phòng, chọn ngẫu nhiên
+
+- **File:** `phien-ban/v2.9-thu2/XepGiuong_KhoaNgoai.html` · nhãn git `v2.9-thu2`.
+- **Bối cảnh:** bác sĩ dùng bản 2.9-thu1 trên sơ đồ thật và yêu cầu thêm ở khung "Chọn người bệnh cho nhóm": chọn ngẫu nhiên, và bấm để sắp theo số phòng cho dễ tìm người bệnh.
+- **Máy chủ:** không đổi.
+
+**Mới so với 2.9-thu1** (chỉ quản trị viên):
+
+1. Khung chọn người bệnh (nút **Đổi** hoặc **Chọn** ở chỗ trống) có nút **Sắp xếp: Mới vào khoa trước | Theo số phòng**. Theo số phòng: phòng, giường tăng dần; người chờ giường, người đang đi mổ xếp cuối. App nhớ cách sắp đến khi tải lại trang.
+2. Nút **Chọn ngẫu nhiên**: chọn ngẫu nhiên một người bệnh trong danh sách mà app vẫn chia được (đang có giường, không đi mổ, không bị đánh dấu "không cho SV"), hỏi lại kèm tên, giường, chẩn đoán; bấm Hủy rồi bấm lại để chọn người khác.
+3. Khung ghi số người bệnh chưa thuộc nhóm nào.
+
+**Đã thử:** bản xem thử: sắp theo số phòng (602 → 617, người đi mổ cuối), trở lại sắp theo ngày vào khoa; chọn ngẫu nhiên 30 lần: rải đều 8 người bệnh có giường, không lần nào chọn người đang đi mổ, không trùng nhóm; không có lỗi trong console.
+
+**Chưa thử:** trên sơ đồ thật.
+
+---
+
 ## 2.9-thu1 — 16/11/2026 — Phân công người bệnh cho sinh viên Y3
 
 - **File:** `phien-ban/v2.9-thu1/XepGiuong_KhoaNgoai.html` · nhãn git `v2.9-thu1`.

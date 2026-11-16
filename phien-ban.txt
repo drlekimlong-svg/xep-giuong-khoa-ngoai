@@ -1,2 +1,2 @@
-2.9-thu1
-Phân công người bệnh cho các nhóm sinh viên Y3 (chỉ tài khoản quản trị viên)
+2.9-thu2
+Phân công sinh viên Y3: chọn người bệnh theo số phòng, chọn ngẫu nhiên (chỉ quản trị viên)

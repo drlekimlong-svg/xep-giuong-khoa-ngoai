@@ -154,6 +154,8 @@ footer{margin-top:12px;color:var(--muted);font-size:12.5px}
 .svr td.acts .btn,.svp td.acts .btn{margin:1px 0 1px 4px}
 .svr ul.svno{margin:4px 0 0 18px}
 .svbar .sp{flex:1}
+.svbar .seg{margin:3px 8px 3px 0}
+.svbar .seg button{padding:6px 12px}
 .svbar .btn{margin:3px 6px 3px 0}
 .svh{font-size:14.5px;margin:14px 0 6px}
 .svmsg{width:100%;min-height:170px;font-size:13px;line-height:1.45;font-family:inherit;border:1px solid var(--line);border-radius:8px;padding:8px 10px;resize:vertical}
@@ -2639,7 +2641,7 @@ Z96.9|Sự có mặt của thiết bị/dụng cụ cấy ghép chức năng, kh
 
 /* ================= CẤU HÌNH CỐ ĐỊNH ================= */
 // Số phiên bản: đổi ở đây mỗi lần phát hành và ghi vào LICH-SU-PHIEN-BAN.md
-var VERSION = '2.9-thu1', VERSION_DATE = '16/11/2026';
+var VERSION = '2.9-thu2', VERSION_DATE = '16/11/2026';
 // Mở bằng liên kết có đuôi "#mau" = bản xem thử giao diện: tự nạp dữ liệu mẫu, không tự tải file sao lưu.
 // Bản xem thử lưu riêng (khóa ".mau"), không đụng tới dữ liệu thật của bản một máy trên cùng trình duyệt.
 var DEMO = location.hash === '#mau';
@@ -2672,7 +2674,7 @@ var GUARDED = ['new', 'admit', 'saveForm', 'edit', 'move', 'discharge', 'confirm
   'accounts', 'accPreview', 'accCreate', 'accPrint', 'accReset', 'accLock',
   'importHis', 'impStart', 'impOne', 'impSkip', 'impStop', 'impWait', 'impLink', 'impFix', 'impReread', 'impRepick', 'impMaybe', 'impNot',
   'repEdit', 'repAddEv', 'repDelEv', 'delRec', 'delConfirm', 'restoreDel', 'dupOk', 'flowFrom', 'opCancel', 'opDel',
-  'sv', 'svSave', 'svEditOn', 'svCancel', 'svNew', 'svPick', 'svSet', 'svNo', 'svUnno', 'svCopy', 'svPrint'];   // phân công sinh viên Y3: chỉ quản trị viên
+  'sv', 'svSave', 'svEditOn', 'svCancel', 'svNew', 'svPick', 'svSet', 'svNo', 'svUnno', 'svCopy', 'svPrint', 'svSort', 'svRand'];   // phân công sinh viên Y3: chỉ quản trị viên
 
 // DÙNG CHUNG NHIỀU MÁY QUA SUPABASE
 // Một file chạy được ba kiểu, chọn bằng cách mở:
@@ -6688,14 +6690,25 @@ function svNew() {
   if (!confirm('Bắt đầu đợt thực tập mới?\nPhân công và thống kê của đợt hiện tại sẽ bị xóa khỏi app – in ra trước nếu cần giữ.')) return;
   delete state.sv; svEdit = false; commit(); svShow();
 }
+// Khung chọn người bệnh cho một nhóm. Bác sĩ yêu cầu 16/11/2026: sắp theo số phòng cho dễ tìm, nút chọn ngẫu nhiên.
+var svSortBy = 'new', svPickAt = null;
+function svPickList() {
+  return state.patients.filter(function (p) { return !SV_SKIP[p.spec] && !svOf(p.id); }).sort(svSortBy === 'room' ? cmpBed : svNewest);
+}
 function svPick(i, g) {
   if (!svOn()) return;
   var a = i >= 0 ? state.sv.asg[i] : null;
   if (a) g = a.g;
+  svPickAt = {i: i, g: g};
   var cur = a ? patientById(a.pid) : null;
-  var list = state.patients.filter(function (p) { return !SV_SKIP[p.spec] && !svOf(p.id); }).sort(svNewest);
+  var list = svPickList();
   showModal(mhead('Chọn người bệnh cho nhóm ' + esc(g)) + '<div class="mbody svp">' +
     (cur ? '<p style="margin-bottom:8px">Thay cho <b>' + esc(cur.name) + '</b> (' + esc(svPlace(cur)) + '). Người này trở lại danh sách chưa chia.</p>' : '') +
+    '<div class="rbar svbar"><span>Sắp xếp:</span><div class="seg">' +
+    '<button type="button" class="' + (svSortBy === 'room' ? '' : 'on') + '" data-act="svSort" data-val="new">Mới vào khoa trước</button>' +
+    '<button type="button" class="' + (svSortBy === 'room' ? 'on' : '') + '" data-act="svSort" data-val="room">Theo số phòng</button></div>' +
+    '<span class="sp"></span><button class="btn primary" data-act="svRand" title="Chọn ngẫu nhiên một người bệnh đang có giường, không đi mổ, không bị đánh dấu “không cho SV”">Chọn ngẫu nhiên</button></div>' +
+    '<p class="hint" style="margin-bottom:6px">' + list.length + ' người bệnh chưa thuộc nhóm nào (đã trừ Ngoại Thần kinh).</p>' +
     (list.length ? '<div class="reportbox"><div class="rp"><table><thead><tr><th class="c">Giường</th><th>Người bệnh</th><th>Chẩn đoán</th><th class="c">Vào khoa</th><th></th></tr></thead><tbody>' +
       list.map(function (p) {
         var no = state.sv.no.indexOf(p.id) >= 0;
@@ -6706,6 +6719,16 @@ function svPick(i, g) {
       }).join('') + '</tbody></table></div></div>'
       : '<p class="hint">Không còn người bệnh nào chưa thuộc nhóm (đã trừ Ngoại Thần kinh).</p>') +
     '</div><div class="mfoot"><button class="btn" data-act="sv">Quay lại</button></div>', 'wide');
+}
+// Chọn ngẫu nhiên trong số người bệnh app vẫn chia được (có giường, không đi mổ, không "không cho SV"); hỏi lại trước khi gán.
+function svRandom() {
+  if (!svOn() || !svPickAt) return;
+  var c = svPickList().filter(function (p) { return p.room && !p.away && state.sv.no.indexOf(p.id) < 0; });
+  if (!c.length) { toast('Không còn người bệnh nào đang có giường để chọn ngẫu nhiên.'); return; }
+  var p = c[Math.floor(Math.random() * c.length)], g = svPickAt.g;
+  if (!confirm('Chọn ngẫu nhiên cho nhóm ' + g + ':\n' + p.name + ' – ' + svPlace(p) + (p.dx ? ' – ' + p.dx : '') +
+    '\n\nĐồng ý? (Bấm Hủy rồi bấm lại "Chọn ngẫu nhiên" để chọn người khác.)')) return;
+  svSet(g, svPickAt.i, p.id);
 }
 function svSet(g, i, pid) {
   var p = patientById(pid), s = state.sv, ts = nowTs();
@@ -6888,6 +6911,8 @@ document.addEventListener('click', function (e) {
     case 'svNew': svNew(); break;
     case 'svPick': svPick(+d.i, d.g); break;
     case 'svSet': svSet(d.g, +d.i, +d.pid); break;
+    case 'svSort': svSortBy = d.val; if (svPickAt) svPick(svPickAt.i, svPickAt.g); break;
+    case 'svRand': svRandom(); break;
     case 'svNo': svNo(+d.i); break;
     case 'svUnno': svUnno(+d.pid); break;
     case 'svCopy': svCopy(); break;
