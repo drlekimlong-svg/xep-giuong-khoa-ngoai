@@ -1,2 +1,2 @@
-2.8-thu3
-Sửa lượt đi mổ bấm nhầm (nút "Bấm nhầm – hủy", "Xóa lượt này"); bảng "Có gì mới" cho điều dưỡng
+2.9-thu1
+Phân công người bệnh cho các nhóm sinh viên Y3 (chỉ tài khoản quản trị viên)

@@ -23,6 +23,31 @@ Các địa chỉ này cùng một trang web nên trên cùng một máy, bản 
 
 ---
 
+## 2.9-thu1 — 16/11/2026 — Phân công người bệnh cho sinh viên Y3
+
+- **File:** `phien-ban/v2.9-thu1/XepGiuong_KhoaNgoai.html` · nhãn git `v2.9-thu1`.
+- **Bối cảnh:** sinh viên Y3 thực tập tại khoa chia 12 nhóm (G1.1 … G6.2), mỗi nhóm khám và theo dõi 2 người bệnh mỗi ngày đến khi ra viện, không trùng nhau, không khám bệnh Ngoại Thần kinh; người bệnh ra viện thì nhóm phải biết trước 6 giờ sáng hôm sau để nhận người mới, khám lúc 7 giờ. Bác sĩ duyệt phương án ngày 16/11/2026: báo cho sinh viên bằng tin nhắn Zalo tự dán (cách B), sinh viên thấy giường + họ tên viết tắt + giới + tuổi + chẩn đoán, có chia phòng dịch vụ, ưu tiên người mới vào khoa, mỗi nhóm cố gắng một ca Tiêu hóa và một ca Niệu. Đợt đầu 16/11–18/12/2026.
+- **Máy chủ:** không đổi. Dữ liệu nằm trong sơ đồ chung (`state.sv`).
+
+**Mới so với 2.8-thu3** – chỉ tài khoản quản trị viên (điều dưỡng, bác sĩ khác không thấy gì thay đổi):
+
+1. Nút **"Sinh viên Y3"** ở đầu trang. Lần đầu: nhập ngày bắt đầu, ngày kết thúc đợt, danh sách nhóm (sẵn G1.1 … G6.2), số người bệnh mỗi nhóm (sẵn 2) → app chia ngay.
+2. **Quy tắc chia:** người bệnh đang có giường (không chờ giường, không đang đi mổ), không thuộc Thần kinh, chưa thuộc nhóm nào, không bị đánh dấu "không cho sinh viên"; người mới vào khoa chia trước; nhóm ít người bệnh hơn, rồi nhóm chờ lâu hơn, chia trước; mỗi nhóm cố gắng một ca khu Tiêu hóa và một ca khu Niệu. Giữ đến khi người bệnh rời khoa.
+3. **Người bệnh rời khoa** (ra viện, chuyển khoa/viện, xin về, trốn viện, tử vong, xóa hồ sơ): nhóm thôi theo dõi, được chia người mới. Chia trước 6 giờ sáng thì khám từ sáng hôm đó, sau 6 giờ thì từ sáng hôm sau. Hoàn tác ra khoa trong 2 ngày: người bệnh về lại nhóm cũ nếu nhóm còn chỗ.
+4. Chỉ máy của quản trị viên chia lại: khi mở bảng "Sinh viên Y3" và sau mỗi thao tác của quản trị viên. Điều dưỡng cho ra khoa không làm thay đổi gì cho đến khi bác sĩ mở bảng.
+5. **Bảng phân công:** mỗi nhóm và người bệnh đang theo dõi (giường, họ tên, chẩn đoán, ngày nằm, nhóm khám từ ngày nào / MỚI), nút **Đổi** (chọn tay người bệnh khác) và **Không cho SV** (loại người bệnh khỏi phân công, nhóm được chia người khác); chỗ trống có nút **Chọn**; danh sách thôi theo dõi 3 ngày qua; thống kê đợt (số người bệnh, số ngày theo dõi mỗi nhóm); danh sách người bệnh không cho sinh viên (nút "Cho phân lại"). In / lưu PDF được.
+6. **Tin nhắn Zalo:** nút "Sao chép tin nhắn Zalo" (cũng hiện sẵn trong ô để tự chọn, sao chép khi trình duyệt không cho tự sao chép). Nội dung: buổi khám kế tiếp (trước 7 giờ là sáng nay, từ 7 giờ là sáng mai), từng nhóm với "P.616 giường 2 – T.V. Nam (Nam, 65t) – chẩn đoán – MỚI / nằm viện ngày N", chỗ trống "sẽ báo bổ sung", danh sách thôi theo dõi từ hôm trước. Không có mã bệnh nhân, không có họ tên đầy đủ.
+7. Sơ đồ: giường của người bệnh được phân có nhãn tím tên nhóm (vd G3.1); hồ sơ người bệnh có dòng "Sinh viên Y3". Chỉ quản trị viên thấy, chỉ trong thời gian của đợt.
+8. "Đợt mới": xóa phân công và thống kê của đợt cũ (in ra trước nếu cần giữ). "Sửa đợt, nhóm": đổi ngày, nhóm, số người bệnh mỗi nhóm (giảm thì bỏ người được chia sau cùng; bỏ nhóm thì người bệnh của nhóm đó trở lại danh sách chưa chia).
+
+**Đã thử:** bản xem thử (21 người bệnh mẫu): chia 19/24 chỗ, không trùng, không có ca Thần kinh và ca đang đi mổ, người mới vào khoa trước, lượt hai ưu tiên khác khu; cho ra viện → nhóm thôi theo dõi (đúng giờ ra viện), tin nhắn có mục "Thôi theo dõi"; hoàn tác ra khoa → về lại nhóm cũ; Không cho SV, Cho phân lại, Đổi, Chọn chỗ trống; sửa số người bệnh mỗi nhóm 2 → 1 → 2; sao chép tin nhắn (bấm chuột thật); nhãn trên sơ đồ và dòng trong hồ sơ; khổ điện thoại 375 px không tràn ngang; không có lỗi trong console.
+
+**Chưa thử:** bản dùng chung với tài khoản quản trị thật và tài khoản điều dưỡng (nút phải ẩn – dùng cùng cơ chế quyền với các nút quản trị khác); dán vào Zalo thật; in ra giấy thật; trường hợp chia lúc trước 6 giờ sáng (chỉ đọc lại mã).
+
+**Hạn chế:** sinh viên chỉ biết kịp nếu điều dưỡng bấm Ra khoa đúng lúc và bác sĩ mở bảng, gửi tin trước 6 giờ sáng.
+
+---
+
 ## 2.8-thu3 — 10/11/2026 — Bảng "Có gì mới" cho điều dưỡng
 
 - **File:** `phien-ban/v2.8-thu3/XepGiuong_KhoaNgoai.html` · nhãn git `v2.8-thu3`.

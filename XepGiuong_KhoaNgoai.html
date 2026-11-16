@@ -143,6 +143,20 @@ footer{margin-top:12px;color:var(--muted);font-size:12.5px}
 .news .mock{pointer-events:none;cursor:default;display:inline-block;margin:1px 0}
 .news .wl{background:var(--warn-bg);border-left:4px solid var(--warn);padding:7px 10px;border-radius:6px}
 .mfoot .nf{flex:1;margin-right:10px}
+/* phân công sinh viên Y3 */
+.bed .bd.sv{background:#6b4fbb}
+.reportbox .svr table{min-width:600px}
+.svr td.svg{font-weight:700;white-space:nowrap}
+.svr tr.svtop td{border-top:2px solid #333}
+.svr td.svempty{color:#8a5a00;font-style:italic}
+.svr .svnew{color:#0b6b3a}
+.svr td.acts,.svp td.acts{white-space:nowrap;text-align:right}
+.svr td.acts .btn,.svp td.acts .btn{margin:1px 0 1px 4px}
+.svr ul.svno{margin:4px 0 0 18px}
+.svbar .sp{flex:1}
+.svbar .btn{margin:3px 6px 3px 0}
+.svh{font-size:14.5px;margin:14px 0 6px}
+.svmsg{width:100%;min-height:170px;font-size:13px;line-height:1.45;font-family:inherit;border:1px solid var(--line);border-radius:8px;padding:8px 10px;resize:vertical}
 .fld{margin-bottom:10px}
 .fld>label{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:3px}
 .fld input[type=text],.fld input[type=number]{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
@@ -378,6 +392,7 @@ button.stat:hover{border-color:var(--accent)}
     <button class="btn desk-only" data-act="importHis" title="Đọc file a.xls xuất từ phần mềm bệnh viện để thêm bệnh mới">Cập nhật bệnh mới</button>
     <button class="btn" data-act="report">Báo cáo</button>
     <button class="btn" data-act="history">Lịch sử</button>
+    <button class="btn" data-act="sv" title="Phân công người bệnh cho các nhóm sinh viên Y3 (chỉ quản trị viên)">Sinh viên Y3</button>
     <button class="btn" data-act="settings">Cài đặt</button>
     <button class="btn hoa-btn" id="hoaBtn" data-act="hoa" title="Xem lại lẵng hoa và lời chúc 20/10" hidden>Hoa 20/10</button>
     <span id="userBox" class="userbox"></span>
@@ -2624,7 +2639,7 @@ Z96.9|Sự có mặt của thiết bị/dụng cụ cấy ghép chức năng, kh
 
 /* ================= CẤU HÌNH CỐ ĐỊNH ================= */
 // Số phiên bản: đổi ở đây mỗi lần phát hành và ghi vào LICH-SU-PHIEN-BAN.md
-var VERSION = '2.8-thu3', VERSION_DATE = '10/11/2026';
+var VERSION = '2.9-thu1', VERSION_DATE = '16/11/2026';
 // Mở bằng liên kết có đuôi "#mau" = bản xem thử giao diện: tự nạp dữ liệu mẫu, không tự tải file sao lưu.
 // Bản xem thử lưu riêng (khóa ".mau"), không đụng tới dữ liệu thật của bản một máy trên cùng trình duyệt.
 var DEMO = location.hash === '#mau';
@@ -2656,7 +2671,8 @@ var GUARDED = ['new', 'admit', 'saveForm', 'edit', 'move', 'discharge', 'confirm
   'undo', 'settings', 'backup', 'restore', 'sample', 'wipe', 'wipeSample', 'snap', 'resetRooms', 'cloudOn',
   'accounts', 'accPreview', 'accCreate', 'accPrint', 'accReset', 'accLock',
   'importHis', 'impStart', 'impOne', 'impSkip', 'impStop', 'impWait', 'impLink', 'impFix', 'impReread', 'impRepick', 'impMaybe', 'impNot',
-  'repEdit', 'repAddEv', 'repDelEv', 'delRec', 'delConfirm', 'restoreDel', 'dupOk', 'flowFrom', 'opCancel', 'opDel'];
+  'repEdit', 'repAddEv', 'repDelEv', 'delRec', 'delConfirm', 'restoreDel', 'dupOk', 'flowFrom', 'opCancel', 'opDel',
+  'sv', 'svSave', 'svEditOn', 'svCancel', 'svNew', 'svPick', 'svSet', 'svNo', 'svUnno', 'svCopy', 'svPrint'];   // phân công sinh viên Y3: chỉ quản trị viên
 
 // DÙNG CHUNG NHIỀU MÁY QUA SUPABASE
 // Một file chạy được ba kiểu, chọn bằng cách mở:
@@ -2780,6 +2796,8 @@ function save() {
 }
 function commit(fromReport) {
   if (!fromReport) replayOK = false;
+  // phân công sinh viên Y3: chỉ máy của quản trị viên chia lại (người bệnh rời khoa → nhóm được chia người mới)
+  if (!fromReport && svOn() && myRole() === 'admin') { try { svSync(); } catch (e) {} }
   if (cloud) { render(); push(); return; }
   dailySnapshot(); save(); dailyFile(); render();
 }
@@ -3667,10 +3685,11 @@ function bedHTML(p, rm, b) {
   var twin = twinsOf(p).length;
   var title = p.name + ' – ' + GENDER[p.gender] + (p.yob ? ', ' + p.yob : '') + '\n' + specName(p.spec) +
     (p.doctor ? ' – BS: ' + p.doctor : '') + (p.dx ? '\n' + p.dx : '') + (board ? '\n(Đang nằm nhờ khu ' + ZONES[rm.zone] + ')' : '') +
-    (p.hisCode ? '\nMã BN ' + p.hisCode : '') + (twin ? '\n⚠ Có hồ sơ khác cùng họ tên – đối chiếu mã bệnh nhân' : '') + stayTitle(p);
+    (p.hisCode ? '\nMã BN ' + p.hisCode : '') + (twin ? '\n⚠ Có hồ sơ khác cùng họ tên – đối chiếu mã bệnh nhân' : '') + stayTitle(p) +
+    (svTag(p) ? '\nSinh viên Y3: nhóm ' + svTag(p).g : '');
   return '<button class="' + cls + '" data-act="patient" data-pid="' + p.id + '" title="' + esc(title) + '">' +
     '<span class="bn">' + b + '</span><span class="nm">' + esc(shortName(p.name)) + '</span>' +
-    (board ? '<span class="bd">nhờ</span>' : '') + (twin ? '<span class="bd same">trùng</span>' : '') + stayBadge(p) +
+    (board ? '<span class="bd">nhờ</span>' : '') + (twin ? '<span class="bd same">trùng</span>' : '') + stayBadge(p) + svBadge(p) +
     '<span class="gx g-' + p.gender + '">' + (p.gender === 'M' ? '♂' : '♀') + '</span></button>';
 }
 function patientChip(p) {
@@ -4153,6 +4172,7 @@ function openPatient(pid) {
     (twinsOf(p).length ? row('Trùng họ tên', '<span class="chip warn">đối chiếu mã</span> ' + twinsOf(p).map(function (x) {
       return esc(placeOf(x)) + (x.hisCode ? ' (mã ' + esc(x.hisCode) + ')' : ' (chưa có mã)'); }).join('; ') + ' <button class="btn small" data-act="dupView">Rà soát</button>') : '') +
     (lastTrip(p) ? row('Đi mổ', opRows(p)) : p.opAt ? row('Đi mổ', 'ngày ' + fmtDate(p.opAt) + (p.away ? ' – chưa về khoa' : '')) : '') +
+    (svTag(p) ? row('Sinh viên Y3', 'Nhóm <b>' + esc(svTag(p).g) + '</b> theo dõi, khám từ sáng ' + fmtDate(svTag(p).start)) : '') +
     row('Loại phòng yêu cầu', p.want ? p.want + ' giường' + (rm && rm.size !== p.want ? ' <span class="chip warn">chưa đáp ứng</span>' : '')
       : 'Không yêu cầu' + (rm && rm.svc ? ' <span class="chip warn">đang tạm nằm phòng dịch vụ</span>' : '')) +
     row('Ghi chú', esc(p.note || '—')) + '</table>' +
@@ -6442,6 +6462,289 @@ function hoaStart() {
   if (seen !== today() || /[?&]hoa\b/.test(location.search)) setTimeout(hoaShow, 1200);
 }
 
+/* ================= PHÂN CÔNG SINH VIÊN Y3 ================= */
+// Bác sĩ yêu cầu và duyệt phương án ngày 16/11/2026 – chỉ tài khoản quản trị viên thấy và dùng.
+// Sinh viên Y3 thực tập chia nhóm (G1.1 … G6.2), mỗi nhóm khám và theo dõi 2 người bệnh mỗi ngày đến khi ra viện,
+// không trùng nhau, không khám bệnh Ngoại Thần kinh. Bác sĩ báo cho sinh viên bằng tin nhắn Zalo (nút sao chép); máy chủ không đổi.
+// Quy tắc chia (bác sĩ duyệt):
+//   - chỉ chia người bệnh đang có giường (không chờ giường, không đang đi mổ), không thuộc Thần kinh, chưa thuộc nhóm nào,
+//     không bị đánh dấu "không cho sinh viên"; có chia cả phòng dịch vụ;
+//   - người mới vào khoa chia trước; mỗi nhóm cố gắng một ca khu Tiêu hóa và một ca khu Niệu;
+//     nhóm đang ít người bệnh hơn, rồi nhóm chờ lâu hơn, được chia trước;
+//   - giữ đến khi người bệnh rời khoa (ra viện, chuyển khoa/viện, đi mổ không về, xóa hồ sơ…); bác sĩ đổi tay được;
+//   - chia trước 6 giờ sáng thì khám từ sáng hôm đó, sau 6 giờ thì khám từ sáng hôm sau (giờ khám 7 giờ).
+// Chỉ máy của quản trị viên chia lại: khi mở bảng phân công và sau mỗi thao tác của quản trị viên (commit).
+// state.sv = {from, to, per, groups[], no[] (mã người bệnh không cho sinh viên), asg[]};
+// mỗi lượt asg = {g, pid, at (lúc chia), start (ngày bắt đầu khám), end (lúc thôi), why (hình thức ra khoa hoặc khóa SV_WHY), nm, sp, dx}.
+var SV_HOUR = '06:00', SV_EXAM = '07:00', SV_SKIP = {TK: 1};
+var SV_GROUPS = ['G1.1', 'G1.2', 'G2.1', 'G2.2', 'G3.1', 'G3.2', 'G4.1', 'G4.2', 'G5.1', 'G5.2', 'G6.1', 'G6.2'];
+var SV_WHY = {DOI: 'bác sĩ đổi người bệnh', KHONG: 'không cho sinh viên', XOA: 'hồ sơ bị xóa', BO: 'bỏ nhóm'};
+var svEdit = false;   // đang sửa thông tin đợt
+function svOn() { var s = state && state.sv; return !!(s && s.from && s.to && s.groups && s.groups.length && s.asg); }
+function svLive() { var t = today(); return svOn() && t >= state.sv.from && t <= state.sv.to; }
+function svCur(g) { return state.sv.asg.filter(function (a) { return !a.end && (g === undefined || a.g === g); }); }
+function svOf(pid) {
+  if (!svOn()) return null;
+  for (var i = 0; i < state.sv.asg.length; i++) if (!state.sv.asg[i].end && state.sv.asg[i].pid === pid) return state.sv.asg[i];
+  return null;
+}
+// nhãn nhóm trên sơ đồ và trong hồ sơ người bệnh: chỉ quản trị viên, trong thời gian của đợt
+function svTag(p) { return myRole() === 'admin' && svLive() ? svOf(p.id) : null; }
+function svBadge(p) { var a = svTag(p); return a ? '<span class="bd sv">' + esc(a.g) + '</span>' : ''; }
+function svOk(p) { return !!p.room && !p.away && !SV_SKIP[p.spec] && state.sv.no.indexOf(p.id) < 0 && !svOf(p.id); }
+function svNewest(a, b) { var x = admitTs(a), y = admitTs(b); return x > y ? -1 : x < y ? 1 : b.id - a.id; }
+function svStartDay(ts) { return ts.slice(11) < SV_HOUR ? ts.slice(0, 10) : addDays(ts.slice(0, 10), 1); }
+function svAssign(g, p, ts) {
+  state.sv.asg.push({g: g, pid: p.id, at: ts, start: svStartDay(ts), end: null, nm: shortName(p.name), sp: p.spec, dx: String(p.dx || '').slice(0, 120)});
+}
+function svEndA(a, ts, why) { a.end = ts; a.why = why; }
+function svWaitSince(g) { var t = ''; state.sv.asg.forEach(function (a) { if (a.g === g && a.end && a.end > t) t = a.end; }); return t; }
+function svWhyText(a) { return labelOf(OUT_TYPES, a.why) || SV_WHY[a.why] || 'rời khoa'; }
+// Cập nhật phân công theo sơ đồ hiện tại; trả về số thay đổi.
+function svSync() {
+  if (!svOn()) return 0;
+  var s = state.sv, ts = nowTs(), ch = 0;
+  if (!s.no) s.no = [];
+  s.asg.forEach(function (a) {   // người bệnh đã rời khoa: nhóm thôi theo dõi
+    if (a.end || patientById(a.pid)) return;
+    var d = null;
+    state.discharged.forEach(function (x) { if (!d && x.id === a.pid) d = x; });
+    svEndA(a, d ? outTs(d) || ts : ts, d ? d.outType || 'XV' : 'XOA'); ch++;
+  });
+  s.asg.forEach(function (a) {   // hoàn tác ra khoa (trong 2 ngày): về lại nhóm cũ nếu nhóm còn chỗ
+    if (!a.end || a.why === 'DOI' || a.why === 'KHONG' || a.why === 'BO' || a.end.slice(0, 10) < addDays(today(), -2)) return;
+    if (!patientById(a.pid) || svOf(a.pid) || s.no.indexOf(a.pid) >= 0 || s.groups.indexOf(a.g) < 0 || svCur(a.g).length >= s.per) return;
+    a.end = null; delete a.why; ch++;
+  });
+  if (!svLive()) return ch;
+  var cands = state.patients.filter(svOk).sort(svNewest);
+  for (;;) {
+    var need = s.groups.filter(function (g) { return svCur(g).length < s.per; });
+    if (!need.length || !cands.length) break;
+    need.sort(function (x, y) {
+      var wx = svWaitSince(x), wy = svWaitSince(y);
+      return svCur(x).length - svCur(y).length || (wx < wy ? -1 : wx > wy ? 1 : 0) || s.groups.indexOf(x) - s.groups.indexOf(y);
+    });
+    var g = need[0], k = 0, zs = svCur(g).map(function (a) { var q = patientById(a.pid); return homeZone(q ? q.spec : a.sp); });
+    for (var i = 0; i < cands.length; i++) if (zs.indexOf(homeZone(cands[i].spec)) < 0) { k = i; break; }
+    svAssign(g, cands.splice(k, 1)[0], ts); ch++;
+  }
+  return ch;
+}
+// Buổi khám kế tiếp: trước 7 giờ là sáng nay, từ 7 giờ là sáng mai.
+function svMsgDay() { return nowHM() < SV_EXAM ? today() : addDays(today(), 1); }
+function svDiff(d0, d1) { var a = d0.split('-'), b = d1.split('-'); return Math.round((new Date(+b[0], +b[1] - 1, +b[2]) - new Date(+a[0], +a[1] - 1, +a[2])) / 86400000); }
+function svWd(day) { var a = day.split('-'); return ['Chủ nhật', 'thứ Hai', 'thứ Ba', 'thứ Tư', 'thứ Năm', 'thứ Sáu', 'thứ Bảy'][new Date(+a[0], +a[1] - 1, +a[2]).getDay()]; }
+function svAge(p) { return p.yob ? new Date().getFullYear() - p.yob : ''; }
+function svPlace(p) { return p.room ? bedLabel(p.room, p.bed) : p.away ? 'đang đi mổ' : 'chờ giường'; }
+// giường viết cho sinh viên: "P.616 giường 2" (tránh nhầm "G2" với tên nhóm G1.1…)
+function svPlaceMsg(p) {
+  return p.room ? 'P.' + p.room + ' giường ' + p.bed : p.away ? 'đang đi mổ' + (p.keepRoom ? ' (giường cũ P.' + p.keepRoom + ' giường ' + p.keepBed + ')' : '') : 'chờ giường';
+}
+function svWhen(a, M) { return a.start > M ? 'MỚI, khám từ sáng ' + fmtDate(a.start).slice(0, 5) : a.start === M ? 'MỚI' : ''; }
+// số ngày nhóm đã theo dõi tính tới hôm nay (rời khoa trước 7 giờ thì ngày đó không tính)
+function svDays(a) {
+  var t = today(), e = !a.end ? t : a.end.slice(11) < SV_EXAM ? addDays(a.end.slice(0, 10), -1) : a.end.slice(0, 10);
+  if (e > t) e = t;
+  return e < a.start ? 0 : svDiff(a.start, e) + 1;
+}
+function svGone(fromDay) {
+  return state.sv.asg.filter(function (a) { return a.end && a.why !== 'BO' && a.end.slice(0, 10) >= fromDay; })
+    .sort(function (a, b) { return a.end < b.end ? -1 : a.end > b.end ? 1 : 0; });
+}
+// Tin nhắn dán vào nhóm Zalo của sinh viên: họ tên viết tắt, không có mã bệnh nhân (bác sĩ duyệt 16/11/2026).
+function svMsg() {
+  var s = state.sv, M = svMsgDay(), L = [], gone = svGone(addDays(M, -1));
+  L.push('PHÂN CÔNG SINH VIÊN Y3 – ' + state.ward);
+  L.push('Khám sáng ' + svWd(M) + ' ' + fmtDate(M) + ', lúc 7g00');
+  s.groups.forEach(function (g) {
+    var c = svCur(g);
+    L.push(''); L.push(g + ':');
+    c.forEach(function (a) {
+      var p = patientById(a.pid); if (!p) return;
+      var age = svAge(p), dx = String(p.dx || '').replace(/\s+/g, ' ').trim();
+      L.push('• ' + svPlaceMsg(p) + ' – ' + shortName(p.name) + ' (' + GENDER[p.gender] + (age ? ', ' + age + 't' : '') + ') – ' +
+        (dx ? (dx.length > 90 ? dx.slice(0, 88) + '…' : dx) : 'chưa ghi chẩn đoán') + ' – ' +
+        (svWhen(a, M) || 'nằm viện ngày ' + (p.admittedAt ? svDiff(p.admittedAt, M) + 1 : stayDay(p))));
+    });
+    for (var i = c.length; i < s.per; i++) L.push('• (chưa có người bệnh – sẽ báo bổ sung)');
+  });
+  if (gone.length) {
+    L.push(''); L.push('Thôi theo dõi:');
+    gone.forEach(function (a) { L.push('• ' + a.g + ': ' + a.nm + ' – ' + svWhyText(a) + ' lúc ' + tsText(a.end)); });
+  }
+  L.push(''); L.push('MỚI = người bệnh mới chia cho nhóm. Không thấy người bệnh ở giường ghi trên thì hỏi điều dưỡng (có thể đã chuyển giường).');
+  return L.join('\n');
+}
+function svHTML(screen) {
+  var s = state.sv, M = svMsgDay(), t = today(), free = state.patients.filter(svOk).length, empty = 0;
+  s.groups.forEach(function (g) { empty += Math.max(0, s.per - svCur(g).length); });
+  var h = '<div class="rp svr"><div class="rp-top"><b>' + esc(state.ward.toUpperCase()) + '</b><span>In lúc ' + nowStamp() + '</span></div>' +
+    '<h2>PHÂN CÔNG SINH VIÊN Y3</h2>' +
+    '<p class="rp-sum">Đợt ' + fmtDate(s.from) + ' – ' + fmtDate(s.to) + ' · ' + s.groups.length + ' nhóm, mỗi nhóm ' + s.per + ' người bệnh · ' +
+    (svLive() ? 'khám sáng ' + svWd(M) + ' ' + fmtDate(M) + ' lúc 7 giờ' : '<b>' + (t < s.from ? 'đợt chưa bắt đầu' : 'đợt đã kết thúc') + ' – không chia người bệnh mới</b>') + '</p>';
+  if (svLive()) h += '<p class="rp-sum">' + (empty ? '<b class="res-bad">Còn ' + empty + ' chỗ chưa có người bệnh</b> (hết người bệnh phù hợp; app chia tiếp khi có người mới vào khoa)' : 'Mọi nhóm đã đủ người bệnh') +
+    ' · người bệnh phù hợp chưa chia: ' + free + '</p>';
+  h += '<h3>1. Người bệnh đang theo dõi</h3><table><thead><tr><th class="c">Nhóm</th><th class="c">Giường</th><th>Người bệnh</th><th>Chẩn đoán</th>' +
+    '<th class="c">Ngày nằm</th><th class="c">Nhóm khám từ</th>' + (screen ? '<th></th>' : '') + '</tr></thead><tbody>';
+  s.groups.forEach(function (g, gi) {
+    var c = svCur(g), n = Math.max(s.per, c.length);
+    for (var i = 0; i < n; i++) {
+      var a = c[i], p = a ? patientById(a.pid) : null;
+      h += '<tr' + (i === 0 && gi ? ' class="svtop"' : '') + '>' + (i === 0 ? '<td class="c svg" rowspan="' + n + '">' + esc(g) + '</td>' : '');
+      if (!a) {
+        h += '<td colspan="5" class="svempty">Chưa có người bệnh</td>' +
+          (screen ? '<td class="acts"><button class="btn small" data-act="svPick" data-g="' + esc(g) + '" data-i="-1">Chọn</button></td>' : '') + '</tr>';
+        continue;
+      }
+      var k = s.asg.indexOf(a), w = svWhen(a, M);
+      h += '<td class="c">' + esc(p ? svPlace(p) : '') + '</td><td><b>' + esc(p ? p.name : a.nm) + '</b><br><small>' +
+        (p ? GENDER[p.gender] + (svAge(p) ? ', ' + svAge(p) + ' tuổi' : '') + ' · ' : '') + esc(specName(p ? p.spec : a.sp)) + '</small></td>' +
+        '<td>' + esc(p ? p.dx : a.dx) + '</td><td class="c">' + (p ? stayDay(p) : '') + '</td>' +
+        '<td class="c">' + (w ? '<b class="svnew">' + esc(w) + '</b>' : fmtDate(a.start).slice(0, 5)) + '</td>' +
+        (screen ? '<td class="acts"><button class="btn small" data-act="svPick" data-g="' + esc(g) + '" data-i="' + k + '" title="Chọn người bệnh khác cho nhóm này">Đổi</button>' +
+          '<button class="btn small" data-act="svNo" data-i="' + k + '" title="Không phân người bệnh này cho sinh viên; nhóm được chia người khác">Không cho SV</button></td>' : '') + '</tr>';
+    }
+  });
+  h += '</tbody></table>';
+  var gone = svGone(addDays(t, -2));
+  h += '<h3>2. Thôi theo dõi trong 3 ngày qua <span>(' + gone.length + ')</span></h3>' + (gone.length
+    ? '<table><thead><tr><th class="c">Nhóm</th><th>Người bệnh</th><th>Lý do</th><th class="c">Lúc</th></tr></thead><tbody>' +
+      gone.map(function (a) {
+        return '<tr><td class="c">' + esc(a.g) + '</td><td>' + esc(a.nm) + (a.dx ? ' <small>– ' + esc(a.dx) + '</small>' : '') + '</td><td>' + esc(svWhyText(a)) + '</td><td class="c">' + tsText(a.end) + '</td></tr>';
+      }).join('') + '</tbody></table>'
+    : '<p class="none">Không có.</p>');
+  h += '<h3>3. Thống kê đợt</h3><table class="sum"><thead><tr><th>Nhóm</th><th>Số người bệnh đã theo dõi</th><th>Tổng số ngày theo dõi</th></tr></thead><tbody>';
+  s.groups.forEach(function (g) {
+    var n = 0, d = 0;
+    s.asg.forEach(function (a) { if (a.g !== g) return; var x = svDays(a); if (x > 0) { n++; d += x; } });
+    h += '<tr><td class="c">' + esc(g) + '</td><td class="c">' + n + '</td><td class="c">' + d + '</td></tr>';
+  });
+  h += '</tbody></table>';
+  var no = s.no.map(function (id) { return patientById(id); }).filter(Boolean);
+  if (no.length) h += '<h3>4. Không phân cho sinh viên <span>(' + no.length + ')</span></h3><ul class="svno">' + no.map(function (p) {
+    return '<li>' + esc(p.name) + ' – ' + esc(svPlace(p)) + (screen ? ' <button class="btn small" data-act="svUnno" data-pid="' + p.id + '">Cho phân lại</button>' : '') + '</li>';
+  }).join('') + '</ul>';
+  h += '<p class="rp-note">Quy tắc chia: không trùng; không chia bệnh Ngoại Thần kinh, người chờ giường, người đang đi mổ; người mới vào khoa chia trước; ' +
+    'mỗi nhóm cố gắng một ca Tiêu hóa và một ca Niệu. Người bệnh rời khoa thì nhóm được chia người mới: chia trước 6 giờ sáng thì khám từ sáng hôm đó, sau 6 giờ thì từ sáng hôm sau. ' +
+    'Số ngày theo dõi tính tới hôm nay.</p>';
+  return h + '</div>';
+}
+function svOpen() {
+  if (!can('sv')) return;
+  svEdit = false;
+  if (svOn() && svSync()) commit();
+  svShow();
+}
+function svShow() {
+  var on = svOn();
+  if (!on || svEdit) {
+    var s = on ? state.sv : null;
+    showModal(mhead('Phân công sinh viên Y3') + '<div class="mbody">' +
+      '<p class="hint" style="margin-bottom:10px">Mỗi nhóm sinh viên khám và theo dõi người bệnh đến khi ra viện. App tự chia: không trùng, không chia bệnh Ngoại Thần kinh, ' +
+      'người mới vào khoa chia trước; người bệnh rời khoa thì nhóm được chia người mới. Chỉ tài khoản quản trị viên thấy mục này.</p>' +
+      field('Từ ngày', '<input type="text" id="sv_from" value="' + fmtDate(s ? s.from : today()) + '" placeholder="ngày/tháng/năm">') +
+      field('Đến ngày', '<input type="text" id="sv_to" value="' + (s ? fmtDate(s.to) : '') + '" placeholder="ngày/tháng/năm">') +
+      field('Các nhóm (cách nhau bằng dấu phẩy)', '<input type="text" id="sv_groups" value="' + esc((s ? s.groups : SV_GROUPS).join(', ')) + '">') +
+      field('Số người bệnh mỗi nhóm', '<input type="number" id="sv_per" min="1" max="5" value="' + (s ? s.per : 2) + '">') +
+      '<p class="err" id="f_err"></p></div><div class="mfoot">' + (on ? '<button class="btn" data-act="svCancel">Thôi</button>' : '<button class="btn" data-act="close">Đóng</button>') +
+      '<span class="sp"></span><button class="btn primary" data-act="svSave">' + (on ? 'Lưu' : 'Bắt đầu và chia người bệnh') + '</button></div>');
+    return;
+  }
+  showModal(mhead('Phân công sinh viên Y3') + '<div class="mbody"><div class="rbar svbar"><button class="btn primary" data-act="svCopy">Sao chép tin nhắn Zalo</button>' +
+    '<button class="btn" data-act="svPrint">In / Lưu PDF</button><span class="sp"></span>' +
+    '<button class="btn small" data-act="svEditOn">Sửa đợt, nhóm</button><button class="btn small" data-act="svNew">Đợt mới</button></div>' +
+    '<div class="reportbox">' + svHTML(true) + '</div>' +
+    '<h3 class="svh">Tin nhắn Zalo cho sinh viên</h3><textarea id="sv_msg" class="svmsg" readonly>' + esc(svMsg()) + '</textarea></div>' +
+    '<div class="mfoot"><span class="hint nf">Bấm “Sao chép tin nhắn Zalo” rồi dán vào nhóm Zalo của sinh viên trước 6 giờ sáng.</span><button class="btn" data-act="close">Đóng</button></div>', 'wide');
+}
+function svParseDay(v) {
+  var m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/.exec(String(v || '').trim());
+  if (!m) return null;
+  var d = new Date(+m[3], +m[2] - 1, +m[1]);
+  return d.getMonth() === +m[2] - 1 && d.getDate() === +m[1] ? ymd(d) : null;
+}
+function svSave() {
+  var f = svParseDay($('sv_from').value), t = svParseDay($('sv_to').value), per = Math.round(+$('sv_per').value), gs = [], err = '';
+  $('sv_groups').value.split(/[,;\n]+/).forEach(function (x) { x = x.replace(/\s+/g, ' ').trim(); if (x && gs.indexOf(x) < 0) gs.push(x); });
+  if (!f) err = 'Ngày bắt đầu chưa đúng – ghi ngày/tháng/năm, ví dụ ' + fmtDate(today()) + '.';
+  else if (!t) err = 'Ngày kết thúc chưa đúng – ghi ngày/tháng/năm.';
+  else if (t < f) err = 'Ngày kết thúc sớm hơn ngày bắt đầu.';
+  else if (!gs.length) err = 'Chưa ghi nhóm nào.';
+  else if (!(per >= 1 && per <= 5)) err = 'Số người bệnh mỗi nhóm từ 1 đến 5.';
+  if (err) { $('f_err').textContent = err; return; }
+  var ts = nowTs(), s = svOn() ? state.sv : null, n0 = s ? s.asg.length : 0;
+  if (!s) s = state.sv = {asg: [], no: []};
+  s.asg.forEach(function (a) { if (!a.end && gs.indexOf(a.g) < 0) svEndA(a, ts, 'BO'); });
+  s.from = f; s.to = t; s.per = per; s.groups = gs;
+  gs.forEach(function (g) { var c = svCur(g); while (c.length > per) svEndA(c.pop(), ts, 'DOI'); });
+  svEdit = false;
+  svSync();
+  var n = s.asg.length - n0;
+  commit(); svShow();
+  toast(n ? 'Đã chia ' + n + ' người bệnh cho các nhóm.' : 'Đã lưu.');
+}
+function svNew() {
+  if (!confirm('Bắt đầu đợt thực tập mới?\nPhân công và thống kê của đợt hiện tại sẽ bị xóa khỏi app – in ra trước nếu cần giữ.')) return;
+  delete state.sv; svEdit = false; commit(); svShow();
+}
+function svPick(i, g) {
+  if (!svOn()) return;
+  var a = i >= 0 ? state.sv.asg[i] : null;
+  if (a) g = a.g;
+  var cur = a ? patientById(a.pid) : null;
+  var list = state.patients.filter(function (p) { return !SV_SKIP[p.spec] && !svOf(p.id); }).sort(svNewest);
+  showModal(mhead('Chọn người bệnh cho nhóm ' + esc(g)) + '<div class="mbody svp">' +
+    (cur ? '<p style="margin-bottom:8px">Thay cho <b>' + esc(cur.name) + '</b> (' + esc(svPlace(cur)) + '). Người này trở lại danh sách chưa chia.</p>' : '') +
+    (list.length ? '<div class="reportbox"><div class="rp"><table><thead><tr><th class="c">Giường</th><th>Người bệnh</th><th>Chẩn đoán</th><th class="c">Vào khoa</th><th></th></tr></thead><tbody>' +
+      list.map(function (p) {
+        var no = state.sv.no.indexOf(p.id) >= 0;
+        return '<tr><td class="c">' + esc(svPlace(p)) + '</td><td><b>' + esc(p.name) + '</b><br><small>' + GENDER[p.gender] + (svAge(p) ? ', ' + svAge(p) + ' tuổi' : '') +
+          ' · ' + esc(specName(p.spec)) + (no ? ' · <b class="res-bad">đang để “không cho SV”</b>' : '') + '</small></td>' +
+          '<td>' + esc(p.dx) + '</td><td class="c">' + fmtDate(p.admittedAt).slice(0, 5) + '</td>' +
+          '<td class="acts"><button class="btn small primary" data-act="svSet" data-g="' + esc(g) + '" data-i="' + i + '" data-pid="' + p.id + '">Chọn</button></td></tr>';
+      }).join('') + '</tbody></table></div></div>'
+      : '<p class="hint">Không còn người bệnh nào chưa thuộc nhóm (đã trừ Ngoại Thần kinh).</p>') +
+    '</div><div class="mfoot"><button class="btn" data-act="sv">Quay lại</button></div>', 'wide');
+}
+function svSet(g, i, pid) {
+  var p = patientById(pid), s = state.sv, ts = nowTs();
+  if (!svOn() || !p || svOf(pid) || s.groups.indexOf(g) < 0) { svOpen(); return; }
+  var a = i >= 0 ? s.asg[i] : null;
+  if (a && !a.end && a.g === g) svEndA(a, ts, 'DOI');
+  else if (svCur(g).length >= s.per) { toast('Nhóm ' + g + ' đã đủ người bệnh.'); svOpen(); return; }
+  var k = s.no.indexOf(pid);
+  if (k >= 0) s.no.splice(k, 1);
+  svAssign(g, p, ts);
+  commit(); svShow();
+  toast('Nhóm ' + g + ': ' + p.name + ' – khám từ sáng ' + fmtDate(svStartDay(ts)) + '.');
+}
+function svNo(i) {
+  var a = svOn() ? state.sv.asg[i] : null, p = a ? patientById(a.pid) : null;
+  if (!a || a.end || !p) return;
+  if (!confirm('Không phân ' + p.name + ' cho sinh viên nữa?\nNhóm ' + a.g + ' sẽ được chia người bệnh khác.')) return;
+  state.sv.no.push(p.id); svEndA(a, nowTs(), 'KHONG');
+  commit(); svShow();
+}
+function svUnno(pid) {
+  var k = svOn() ? state.sv.no.indexOf(pid) : -1;
+  if (k >= 0) state.sv.no.splice(k, 1);
+  commit(); svShow();
+}
+function svCopy() {
+  var box = $('sv_msg'), txt = svMsg();
+  if (box) box.value = txt;
+  function ok() { toast('Đã sao chép tin nhắn. Mở nhóm Zalo của sinh viên, dán vào rồi gửi.'); }
+  function manual() {
+    if (!box) return;
+    box.focus(); box.select();
+    var done = false;
+    try { done = document.execCommand('copy'); } catch (e) {}
+    if (done) ok(); else toast('Chưa tự sao chép được: nội dung đã chọn sẵn trong ô, hãy bấm giữ hoặc Ctrl+C để sao chép.');
+  }
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(ok, manual); else manual();
+}
+
 /* ================= THÔNG BÁO TÍNH NĂNG MỚI ================= */
 // Bác sĩ yêu cầu 10/11/2026: có tính năng mới thì hiện bảng thông báo cho điều dưỡng ở lần mở app / thao tác đầu tiên
 // mỗi ngày, trong 1 tuần. Mỗi người mỗi ngày thấy một lần (bản dùng chung: theo tài khoản; bản một máy, bản xem thử: theo máy).
@@ -6578,6 +6881,17 @@ document.addEventListener('click', function (e) {
     case 'list': openReport(); break;
     case 'shift': openShift(); break;
     case 'flow': openFlow(); break;
+    case 'sv': svOpen(); break;
+    case 'svSave': svSave(); break;
+    case 'svEditOn': svEdit = true; svShow(); break;
+    case 'svCancel': svEdit = false; svShow(); break;
+    case 'svNew': svNew(); break;
+    case 'svPick': svPick(+d.i, d.g); break;
+    case 'svSet': svSet(d.g, +d.i, +d.pid); break;
+    case 'svNo': svNo(+d.i); break;
+    case 'svUnno': svUnno(+d.pid); break;
+    case 'svCopy': svCopy(); break;
+    case 'svPrint': $('printArea').innerHTML = svHTML(false); window.print(); break;
     case 'longStay': openLong(); break;
     case 'longPrint': printLong(); break;
     case 'longCsv': longCsv(); break;

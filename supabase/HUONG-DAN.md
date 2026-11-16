@@ -194,6 +194,17 @@ Bấm **Báo cáo** → **Mặt bệnh của khoa**. Mọi tài khoản đều x
 - **Cách xếp nhóm:** theo chẩn đoán chính (phần đầu ô chẩn đoán). Có mã ICD thì theo mã; không có thì theo chữ (hiểu cả viết tắt như VRT, TVB, sỏi NQ, CTSN). Vì vậy nên ghi chẩn đoán chính trước, chẩn đoán kèm sau dấu **;**.
 - **Số liệu bắt đầu từ 16/10/2026** như báo cáo lưu lượng.
 
+## Phân công sinh viên Y3 (chỉ quản trị viên)
+
+Nút **Sinh viên Y3** ở đầu trang chỉ hiện với tài khoản quản trị viên.
+
+- **Bắt đầu đợt:** nhập ngày bắt đầu, ngày kết thúc, các nhóm (sẵn G1.1 … G6.2) và số người bệnh mỗi nhóm (sẵn 2), bấm **Bắt đầu và chia người bệnh**.
+- **App tự chia:** không trùng; không chia bệnh Ngoại Thần kinh, người chờ giường, người đang đi mổ; người mới vào khoa chia trước; mỗi nhóm cố gắng một ca Tiêu hóa và một ca Niệu. Người bệnh rời khoa thì nhóm được chia người mới (chia trước 6 giờ sáng thì khám từ sáng hôm đó, sau 6 giờ thì từ sáng hôm sau).
+- **Mỗi tối hoặc trước 6 giờ sáng:** mở **Sinh viên Y3** (app chia lại theo sơ đồ lúc đó), bấm **Sao chép tin nhắn Zalo**, mở nhóm Zalo của sinh viên, dán và gửi. Người bệnh mới chia ghi **MỚI**; người bệnh đã rời khoa nằm ở mục "Thôi theo dõi".
+- **Đổi tay:** nút **Đổi** (chọn người bệnh khác), **Không cho SV** (người bệnh không đồng ý, ca không phù hợp…; nhóm được chia người khác), chỗ trống có nút **Chọn**.
+- Sơ đồ có nhãn tím tên nhóm ở giường người bệnh được phân (chỉ quản trị viên thấy).
+- Hết đợt: in bảng (có thống kê số người bệnh, số ngày theo dõi mỗi nhóm) rồi bấm **Đợt mới** cho đợt sau.
+
 ## Cấu hình máy tối thiểu
 
 **Máy tính bàn hoặc xách tay**
