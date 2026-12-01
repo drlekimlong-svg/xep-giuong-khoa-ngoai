@@ -366,6 +366,24 @@ button.stat:hover{border-color:var(--accent)}
 @keyframes hoaOut{to{opacity:0;transform:scale(.9) translateY(20px)}}
 @keyframes hoaBloom{from{opacity:0;transform:scale(0) rotate(-40deg)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.hoa-card,.hoa .flin{animation:none}}
+/* Giáng Sinh – năm mới (bản 2.9-thu3): hình vẽ do leSeason() đặt vào các biến --le-gar, --le-glow, --le-tree, --le-txt */
+.le-a .top{position:relative}
+.le-a .top::before,.le-a .top::after{content:"";position:absolute;left:0;right:0;bottom:-12px;height:22px;pointer-events:none;background-repeat:repeat-x;background-size:128px 22px}
+.le-a .top::after{background-image:var(--le-gar);z-index:3}
+.le-a .top::before{background-image:var(--le-glow);z-index:2;animation:leTw 1.6s ease-in-out infinite alternate}
+@keyframes leTw{from{opacity:.1}to{opacity:1}}
+.le-a .top h1::before{content:"";display:inline-block;width:22px;height:24px;margin:0 7px -3px 0;background:var(--le-tree) no-repeat center/contain}
+.le-a #todayLine::after{content:var(--le-txt);margin-left:6px;white-space:nowrap;color:#c62828;font-weight:600}
+.le-btn{background:#fdecea;border-color:#ef9a9a;color:#b71c1c;font-weight:600}
+.hoa.noel .hoa-card{background:linear-gradient(180deg,#fff 0%,#f1f8f1 100%);border-color:#c62828;box-shadow:0 18px 50px rgba(27,94,32,.3)}
+.hoa.noel .hoa-t{color:#1b5e20}
+.hoa.noel .hoa-d{color:#c62828;font:700 34px/1.2 "Segoe Script","Snell Roundhand","Brush Script MT",cursive;letter-spacing:0}
+.hoa.noel .hoa-m{color:#1f3324}.hoa.noel .hoa-s{color:#5b7a60}
+.hoa.ny .hoa-card{background:linear-gradient(180deg,#fffdf6 0%,#fff3d6 100%);border-color:#e0b84f;box-shadow:0 18px 60px rgba(0,0,0,.45)}
+.hoa.ny .hoa-t{color:#b71c1c;font-size:19px}.hoa.ny .hoa-m{color:#3e2f12}.hoa.ny .hoa-s{color:#8a6d2b}
+.hoa .star{transform-box:fill-box;transform-origin:center;animation:leStarP 1.4s ease-in-out infinite alternate}
+@keyframes leStarP{from{transform:scale(.9);opacity:.85}to{transform:scale(1.12);opacity:1}}
+@media (prefers-reduced-motion:reduce){.le-a .top::before,.hoa .star{animation:none}}
 #printArea{display:none}
 @page{size:A4;margin:12mm}
 @page ngang{size:A4 landscape;margin:10mm}   /* báo cáo lưu lượng: bảng nhiều cột, in khổ ngang */
@@ -2641,7 +2659,7 @@ Z96.9|Sự có mặt của thiết bị/dụng cụ cấy ghép chức năng, kh
 
 /* ================= CẤU HÌNH CỐ ĐỊNH ================= */
 // Số phiên bản: đổi ở đây mỗi lần phát hành và ghi vào LICH-SU-PHIEN-BAN.md
-var VERSION = '2.9-thu2', VERSION_DATE = '16/11/2026';
+var VERSION = '2.9-thu3', VERSION_DATE = '01/12/2026';
 // Mở bằng liên kết có đuôi "#mau" = bản xem thử giao diện: tự nạp dữ liệu mẫu, không tự tải file sao lưu.
 // Bản xem thử lưu riêng (khóa ".mau"), không đụng tới dữ liệu thật của bản một máy trên cùng trình duyệt.
 var DEMO = location.hash === '#mau';
@@ -6355,6 +6373,8 @@ function mbCsv() {
 // Bác sĩ yêu cầu 20/10/2026: trong ngày 20/10, lần đầu mở app và ngẫu nhiên khi bấm nút sẽ hiện lẵng hoa, pháo hoa giấy và
 // một lời chúc. Không chặn thao tác (bấm xuyên qua được, trừ ô lời chúc), tự tắt sau 6 giây; nút "Hoa 20/10" để xem lại.
 // Chỉ chạy trong ngày 20/10 hằng năm; thêm "?hoa" vào địa chỉ để xem thử vào ngày khác.
+// Bác sĩ chọn 01/12/2026 (bản 2.9-thu3, mọi tài khoản): cùng cách bật này cho thiệp Giáng Sinh 24–25/12 và
+// pháo hoa năm mới 31/12–1/1 (xem thử: ?hoa=noel, ?hoa=ny); thêm dây đèn đầu trang 15/12 → 1/1 (leSeason).
 var HOA_WISHES = [
   'Chúc các chị em khoa Ngoại luôn xinh đẹp, mạnh khỏe và hạnh phúc!',
   'Cảm ơn các chị em đã tận tâm chăm sóc người bệnh mỗi ngày. Chúc một ngày 20/10 thật nhiều niềm vui!',
@@ -6369,7 +6389,17 @@ var HOA_WISHES = [
 ];
 var HOA_CHANCE = 0.3, HOA_GAP = 30000;   // mỗi lần bấm nút: 30% hiện lời chúc, cách nhau ít nhất 30 giây
 var hoaLast = 0, hoaTimer = null, hoaRaf = 0;
-function hoaDay() { var d = new Date(); return (d.getMonth() === 9 && d.getDate() === 20) || /[?&]hoa\b/.test(location.search); }
+// ngày có thiệp: '2010' (20/10), 'noel' (24–25/12), 'ny' (31/12–1/1), '' ngày thường
+function hoaKind() {
+  var m = /[?&]hoa\b(?:=(\w+))?/.exec(location.search);
+  if (m) return m[1] === 'noel' || m[1] === 'ny' ? m[1] : '2010';
+  var d = new Date(), mo = d.getMonth() + 1, dd = d.getDate();
+  if (mo === 10 && dd === 20) return '2010';
+  if (mo === 12 && (dd === 24 || dd === 25)) return 'noel';
+  if ((mo === 12 && dd === 31) || (mo === 1 && dd === 1)) return 'ny';
+  return '';
+}
+function hoaDay() { return !!hoaKind(); }
 function hoaSVG() {
   function wrap(x, y, d, inner) { return '<g transform="translate(' + x + ' ' + y + ')"><g class="flin" style="animation-delay:' + d + 's">' + inner + '</g></g>'; }
   function rose(x, y, r, c, dk, d) {
@@ -6430,15 +6460,19 @@ function hoaConfetti(cv) {
 function hoaShow() {
   hoaHide(true);
   hoaLast = Date.now();
+  var k = hoaKind() || '2010', y = leYear(), w = k === '2010' ? HOA_WISHES : LE_WISH[k];
   var el = document.createElement('div'), quiet = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  el.id = 'hoa'; el.className = 'hoa';
-  el.innerHTML = '<canvas></canvas><div class="hoa-card" title="Bấm để đóng">' + hoaSVG() + '<div class="hoa-t">Chúc mừng ngày Phụ nữ Việt Nam</div>' +
-    '<div class="hoa-d">20 · 10</div><p class="hoa-m">' + esc(HOA_WISHES[Math.floor(Math.random() * HOA_WISHES.length)]) + '</p>' +
+  el.id = 'hoa'; el.className = 'hoa' + (k === '2010' ? '' : ' ' + k);
+  el.innerHTML = '<canvas></canvas><div class="hoa-card" title="Bấm để đóng">' +
+    (k === 'noel' ? leTreeSVG() + '<div class="hoa-t">Giáng Sinh an lành</div><div class="hoa-d">Merry Christmas</div>' :
+     k === 'ny' ? leNySVG(y) + '<div class="hoa-t">Chúc mừng năm mới</div>' :
+     hoaSVG() + '<div class="hoa-t">Chúc mừng ngày Phụ nữ Việt Nam</div><div class="hoa-d">20 · 10</div>') +
+    '<p class="hoa-m">' + esc(w[Math.floor(Math.random() * w.length)].replace(/\{Y\}/g, y)) + '</p>' +
     '<div class="hoa-s">' + esc(state && state.ward || DEFAULT_WARD) + '</div></div>';
   document.body.appendChild(el);
   el.querySelector('.hoa-card').addEventListener('click', function () { hoaHide(); });
-  if (!quiet) hoaConfetti(el.querySelector('canvas'));
-  hoaTimer = setTimeout(hoaHide, 6000);
+  if (!quiet) (k === 'ny' ? leFireworks : k === 'noel' ? leSnowFx : hoaConfetti)(el.querySelector('canvas'));
+  hoaTimer = setTimeout(hoaHide, k === 'ny' ? 6500 : 6000);
 }
 function hoaHide(now) {
   var el = $('hoa');
@@ -6450,18 +6484,188 @@ function hoaHide(now) {
 }
 // bấm nút trong ngày 20/10: thỉnh thoảng hiện lời chúc (sau khi thao tác vừa bấm đã hiện ra)
 function hoaMaybe(act) {
+  if (hoaSeen !== today()) hoaStart();   // app để mở qua đêm: sang ngày mới thì bật/tắt trang trí theo ngày
   if (!hoaDay() || act === 'hoa' || act === 'close' || $('hoa')) return;
   if (Date.now() - hoaLast < HOA_GAP || Math.random() >= HOA_CHANCE) return;
   hoaLast = Date.now();
   setTimeout(hoaShow, 400);
 }
 // lần đầu mở app trong ngày (trên mỗi máy) thì hiện ngay
+var hoaSeen = '';   // ngày hoaStart() chạy gần nhất
 function hoaStart() {
-  if (!hoaDay()) return;
-  $('hoaBtn').hidden = false;
-  var k = KEY + '.hoa', seen = '';
-  try { seen = localStorage.getItem(k) || ''; localStorage.setItem(k, today()); } catch (e) {}
-  if (seen !== today() || /[?&]hoa\b/.test(location.search)) setTimeout(hoaShow, 1200);
+  hoaSeen = today();
+  leSeason();
+  var k = hoaKind(), b = $('hoaBtn');
+  b.hidden = !k;
+  if (!k) return;
+  b.textContent = k === 'noel' ? 'Giáng Sinh' : k === 'ny' ? 'Năm mới' : 'Hoa 20/10';
+  b.title = k === '2010' ? 'Xem lại lẵng hoa và lời chúc 20/10' : 'Xem lại thiệp chúc mừng';
+  b.className = 'btn ' + (k === '2010' ? 'hoa-btn' : 'le-btn');
+  var key = KEY + '.hoa', seen = '';
+  try { seen = localStorage.getItem(key) || ''; localStorage.setItem(key, today()); } catch (e) {}
+  if (seen !== today() || /[?&]hoa\b/.test(location.search)) { hoaLast = Date.now(); setTimeout(hoaShow, 1200); }
+}
+
+/* ---- Giáng Sinh – năm mới ---- */
+// Dây đèn dưới thanh trên + cây thông cạnh tên khoa + dòng chúc mừng, 15/12 → 1/1 (đến 25/12 chúc Giáng Sinh, sau đó chúc năm mới).
+// Chỉ là hình nền CSS (pointer-events:none), không che nút; không in ra giấy.
+function leSeason() {
+  var d = new Date(), mo = d.getMonth() + 1, dd = d.getDate(), k = hoaKind(), b = document.body;
+  var on = (mo === 12 && dd >= 15) || (mo === 1 && dd === 1) || k === 'noel' || k === 'ny';
+  b.classList.toggle('le-a', on);
+  if (!on) return;
+  var noel = k === 'noel' || (k !== 'ny' && mo === 12 && dd <= 25);
+  b.style.setProperty('--le-txt', '"· ' + (noel ? 'Giáng Sinh an lành' : 'Chúc mừng năm mới ' + leYear()) + '"');
+  b.style.setProperty('--le-gar', 'url("' + leGarland(false) + '")');
+  b.style.setProperty('--le-glow', 'url("' + leGarland(true) + '")');
+  b.style.setProperty('--le-tree', 'url("' + leTreeIcon() + '")');
+}
+function leSvgUrl(s) { return 'data:image/svg+xml,' + encodeURIComponent(s); }
+function leStar(cx, cy, R, r) {
+  var p = [];
+  for (var i = 0; i < 10; i++) { var a = (-90 + i * 36) * Math.PI / 180, k = i % 2 ? r : R; p.push((cx + Math.cos(a) * k).toFixed(1) + ',' + (cy + Math.sin(a) * k).toFixed(1)); }
+  return p.join(' ');
+}
+var LE_BULBS = ['#e53935', '#fdd835', '#1e88e5', '#fb8c00'];
+// dây kim tuyến: một ô 128×22 lặp ngang, dây thông võng hai nhịp, 4 bóng đèn
+function leGarland(glow) {
+  var s = '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="22" viewBox="0 0 128 22">';
+  if (glow) {
+    LE_BULBS.forEach(function (c, i) { s += '<radialGradient id="g' + i + '"><stop offset="0" stop-color="' + c + '" stop-opacity=".9"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>'; });
+    [16, 48, 80, 112].forEach(function (x, i) { s += '<circle cx="' + x + '" cy="14" r="9" fill="url(#g' + i + ')"/>'; });
+  } else {
+    s += '<path d="M0 3Q32 13 64 3T128 3" fill="none" stroke="#1b5e20" stroke-width="5" stroke-linecap="round"/>' +
+      '<path d="M0 3Q32 13 64 3T128 3" fill="none" stroke="#43a047" stroke-width="2" stroke-dasharray="2 3"/>';
+    [16, 48, 80, 112].forEach(function (x, i) {
+      s += '<rect x="' + (x - 2) + '" y="6.5" width="4" height="3.5" rx="1" fill="#9e9e9e"/>' +
+        '<ellipse cx="' + x + '" cy="14.5" rx="3.8" ry="5.2" fill="' + LE_BULBS[i] + '"/>' +
+        '<ellipse cx="' + (x - 1.2) + '" cy="12.8" rx="1.1" ry="1.8" fill="#fff" opacity=".7"/>';
+    });
+  }
+  return leSvgUrl(s + '</svg>');
+}
+function leTreeIcon() {
+  return leSvgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 24">' +
+    '<rect x="9.5" y="19" width="3" height="4" fill="#6d4c41"/>' +
+    '<path d="M2 20L11 9L20 20Z" fill="#2e7d32"/><path d="M4 14L11 5.5L18 14Z" fill="#388e3c"/><path d="M6 9L11 3L16 9Z" fill="#43a047"/>' +
+    '<circle cx="7" cy="17.5" r="1.3" fill="#e53935"/><circle cx="14.5" cy="16" r="1.3" fill="#fdd835"/><circle cx="10" cy="12" r="1.2" fill="#1e88e5"/>' +
+    '<polygon points="' + leStar(11, 3, 3.2, 1.4) + '" fill="#fdd835" stroke="#f9a825" stroke-width=".5"/></svg>');
+}
+function leTreeSVG() {
+  function pop(x, y, d, inner) { return '<g transform="translate(' + x + ' ' + y + ')"><g class="flin" style="animation-delay:' + d + 's">' + inner + '</g></g>'; }
+  function ball(x, y, r, c, d) { return pop(x, y, d, '<circle r="' + r + '" fill="' + c + '"/><circle cx="' + (-r * 0.35) + '" cy="' + (-r * 0.35) + '" r="' + (r * 0.32) + '" fill="#fff" opacity=".75"/>'); }
+  function gift(x, y, w, h, c, rb, d) {
+    return pop(x, y, d, '<rect x="' + (-w / 2) + '" y="' + (-h) + '" width="' + w + '" height="' + h + '" rx="2" fill="' + c + '"/>' +
+      '<rect x="-2.5" y="' + (-h) + '" width="5" height="' + h + '" fill="' + rb + '"/><rect x="' + (-w / 2) + '" y="' + (-h * 0.6) + '" width="' + w + '" height="4" fill="' + rb + '"/>' +
+      '<ellipse cx="-5" cy="' + (-h - 3) + '" rx="6" ry="3.5" fill="' + rb + '" transform="rotate(-20 -5 ' + (-h - 3) + ')"/><ellipse cx="5" cy="' + (-h - 3) + '" rx="6" ry="3.5" fill="' + rb + '" transform="rotate(20 5 ' + (-h - 3) + ')"/>');
+  }
+  var h = '<svg viewBox="0 0 240 196" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+    '<ellipse cx="120" cy="184" rx="104" ry="10" fill="#e3f2fd"/>' +
+    '<rect x="110" y="160" width="20" height="24" rx="2" fill="#6d4c41"/>' +
+    '<path d="M38 168L120 90L202 168Q120 180 38 168Z" fill="#2e7d32"/><path d="M120 90L202 168Q166 176 120 177Z" fill="#000" opacity=".1"/>' +
+    '<path d="M54 128L120 56L186 128Q120 139 54 128Z" fill="#388e3c"/><path d="M120 56L186 128Q156 136 120 137Z" fill="#000" opacity=".1"/>' +
+    '<path d="M72 90L120 26L168 90Q120 99 72 90Z" fill="#43a047"/><path d="M120 26L168 90Q146 96 120 97Z" fill="#000" opacity=".1"/>' +
+    '<path d="M60 156Q120 176 186 146M76 116Q122 132 170 104M90 78Q122 90 152 66" fill="none" stroke="#f9a825" stroke-width="2.5" stroke-linecap="round"/>' +
+    '<g transform="translate(120 24)"><g class="flin" style="animation-delay:.2s"><circle r="22" fill="#fff59d" opacity=".55"/>' +
+    '<polygon class="star" points="' + leStar(0, 0, 17, 7) + '" fill="#ffd54f" stroke="#f9a825" stroke-width="1.5" stroke-linejoin="round"/></g></g>';
+  [[70, 160, 6, '#e53935'], [102, 168, 5.5, '#1e88e5'], [140, 167, 6, '#fdd835'], [172, 152, 5.5, '#ec407a'],
+   [86, 120, 5.5, '#fdd835'], [116, 128, 6, '#e53935'], [150, 116, 5.5, '#1e88e5'],
+   [100, 82, 5, '#ec407a'], [134, 80, 5, '#e53935'], [56, 140, 4.5, '#1e88e5'], [182, 132, 4.5, '#e53935'], [120, 110, 4, '#eceff1']]
+    .forEach(function (b, i) { h += ball(b[0], b[1], b[2], b[3], 0.35 + i * 0.06); });
+  h += gift(38, 186, 34, 24, '#c62828', '#fdd835', 1.1) + gift(200, 186, 32, 28, '#1565c0', '#fff', 1.18) + gift(226, 188, 18, 14, '#2e7d32', '#e53935', 1.26);
+  return h + '</svg>';
+}
+function leNySVG(y) {
+  var h = '<svg viewBox="0 0 240 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>' +
+    '<linearGradient id="leGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe082"/><stop offset=".5" stop-color="#f6b928"/><stop offset="1" stop-color="#c88a12"/></linearGradient></defs>';
+  [[38, 30, '#e53935', 0.1], [204, 26, '#1e88e5', 0.25], [26, 92, '#f9a825', 0.4], [214, 92, '#ec407a', 0.55]].forEach(function (b) {
+    var g = '';
+    for (var i = 0; i < 12; i++) {
+      var a = i * 30 * Math.PI / 180;
+      g += '<line x1="' + (Math.cos(a) * 6).toFixed(1) + '" y1="' + (Math.sin(a) * 6).toFixed(1) + '" x2="' + (Math.cos(a) * 17).toFixed(1) + '" y2="' + (Math.sin(a) * 17).toFixed(1) + '" stroke="' + b[2] + '" stroke-width="2.4" stroke-linecap="round"/>';
+    }
+    h += '<g transform="translate(' + b[0] + ' ' + b[1] + ')"><g class="flin" style="animation-delay:' + b[3] + 's">' + g + '<circle r="2.6" fill="' + b[2] + '"/></g></g>';
+  });
+  return h + '<text x="120" y="86" text-anchor="middle" font-family="Georgia,\'Times New Roman\',serif" font-size="66" font-weight="700" fill="url(#leGold)" stroke="#9a6a08" stroke-width="1.2">' + y + '</text></svg>';
+}
+var LE_WISH = {
+  noel: [
+    'Chúc cả khoa Ngoại một mùa Giáng Sinh an lành, ấm áp và bình yên!',
+    'Giáng Sinh vui vẻ! Chúc ca trực hôm nay nhẹ nhàng, người bệnh mau khỏe.',
+    'Cảm ơn mọi người đã tận tâm suốt một năm qua. Chúc một mùa Noel thật nhiều niềm vui!',
+    'Chúc các bác sĩ, điều dưỡng, hộ lý khoa Ngoại mạnh khỏe, an vui trong mùa lễ.',
+    'Trực đêm Noel vẫn ấm áp vì có đồng nghiệp bên cạnh. Giáng Sinh an lành!'
+  ],
+  ny: [
+    'Chúc mừng năm mới {Y}! Chúc cả khoa sức khỏe, bình an và nhiều niềm vui.',
+    'Năm mới vạn sự như ý: ca trực bình yên, người bệnh mau khỏe.',
+    'Cảm ơn mọi người vì một năm tận tụy. Chúc năm {Y} thật nhiều thành công!',
+    'Chúc khoa Ngoại một năm mới mạnh khỏe, đoàn kết và hạnh phúc.',
+    'Chào năm {Y}! Chúc mọi người gia đình ấm êm, công việc thuận lợi.'
+  ]
+};
+function leYear() { var d = new Date(); return d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear(); }
+// hiệu ứng nền khi bật thiệp: tuyết + sao vàng (Giáng Sinh), pháo hoa nền đêm (năm mới)
+function leSnowFx(cv) {
+  var ctx = cv.getContext('2d'), W = cv.width = cv.clientWidth, H = cv.height = cv.clientHeight, P = [], i, a, v;
+  for (i = 0; i < 70; i++) P.push({k: 0, x: Math.random() * W, y: -10 - Math.random() * H * 0.7, vx: (Math.random() - 0.5) * 0.6, vy: 1 + Math.random() * 1.6, r: 2 + Math.random() * 4});
+  for (i = 0; i < 46; i++) { a = (-90 + (Math.random() - 0.5) * 130) * Math.PI / 180; v = 6 + Math.random() * 8; P.push({k: 1, x: W / 2, y: H * 0.38, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 4 + Math.random() * 4}); }
+  P.forEach(function (p) { p.ph = Math.random() * 6.28; p.rot = Math.random() * 6.28; });
+  var t0 = Date.now();
+  function star(r) { ctx.beginPath(); for (var j = 0; j < 10; j++) { var b = (-90 + j * 36) * Math.PI / 180, k = j % 2 ? r * 0.45 : r; ctx.lineTo(Math.cos(b) * k, Math.sin(b) * k); } ctx.closePath(); ctx.fill(); }
+  function step() {
+    var t = Date.now() - t0;
+    ctx.clearRect(0, 0, W, H);
+    ctx.globalAlpha = t > 3600 ? Math.max(0, 1 - (t - 3600) / 600) : 1;
+    P.forEach(function (p) {
+      if (p.k) { p.vy = (p.vy + 0.16) * 0.97; p.vx *= 0.97; p.rot += 0.05; } else p.x += Math.sin(p.ph + t / 500) * 0.6;
+      p.x += p.vx; p.y += p.vy;
+      if (p.y > H + 20) return;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      if (p.k) { ctx.fillStyle = '#fbc02d'; star(p.r); }
+      else {
+        ctx.strokeStyle = '#64b5f6'; ctx.lineWidth = 1.4; ctx.beginPath();
+        for (var j = 0; j < 3; j++) { var b = j * Math.PI / 3; ctx.moveTo(-Math.cos(b) * p.r, -Math.sin(b) * p.r); ctx.lineTo(Math.cos(b) * p.r, Math.sin(b) * p.r); }
+        ctx.stroke();
+      }
+      ctx.restore();
+    });
+    if (t < 4200) hoaRaf = requestAnimationFrame(step); else ctx.clearRect(0, 0, W, H);
+  }
+  hoaRaf = requestAnimationFrame(step);
+}
+function leFireworks(cv) {
+  var ctx = cv.getContext('2d'), W = cv.width = cv.clientWidth, H = cv.height = cv.clientHeight, R = [], S = [], n = 0;
+  var cols = ['#ffd54f', '#ff5252', '#69f0ae', '#40c4ff', '#ff80ab', '#ffffff', '#b388ff'], t0 = Date.now(), END = 5600;
+  function boom(x, y) {
+    var c = cols[Math.floor(Math.random() * cols.length)], c2 = cols[Math.floor(Math.random() * cols.length)];
+    for (var i = 0; i < 64; i++) { var a = Math.random() * 6.283, v = 1.2 + Math.random() * 3.6; S.push({x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1, d: 0.011 + Math.random() * 0.008, c: i % 3 ? c : c2}); }
+  }
+  function step() {
+    var t = Date.now() - t0;
+    while (n < 11 && t > n * 330) { var ty = H * (0.1 + Math.random() * 0.35); R.push({x: W * (0.12 + Math.random() * 0.76), y: H + 4, ty: ty, vy: -(H + 4 - ty) / (40 + Math.random() * 16)}); n++; }
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.clearRect(0, 0, W, H);
+    var bg = t < 400 ? t / 400 : t > END - 900 ? Math.max(0, (END - t) / 900) : 1;
+    ctx.fillStyle = 'rgba(6,10,34,' + (0.7 * bg).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+    R = R.filter(function (r) {
+      r.y += r.vy;
+      ctx.globalAlpha = bg; ctx.strokeStyle = '#ffe082'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(r.x, r.y + 14); ctx.lineTo(r.x, r.y); ctx.stroke();
+      if (r.y <= r.ty) { boom(r.x, r.y); return false; }
+      return true;
+    });
+    ctx.lineWidth = 2.2;
+    S = S.filter(function (s) {
+      s.vy += 0.045; s.vx *= 0.985; s.vy *= 0.985; s.x += s.vx; s.y += s.vy; s.l -= s.d;
+      if (s.l <= 0) return false;
+      ctx.globalAlpha = s.l * bg; ctx.strokeStyle = s.c;
+      ctx.beginPath(); ctx.moveTo(s.x - s.vx * 3, s.y - s.vy * 3); ctx.lineTo(s.x, s.y); ctx.stroke();
+      return true;
+    });
+    if (t < END) hoaRaf = requestAnimationFrame(step); else ctx.clearRect(0, 0, W, H);
+  }
+  hoaRaf = requestAnimationFrame(step);
 }
 
 /* ================= PHÂN CÔNG SINH VIÊN Y3 ================= */

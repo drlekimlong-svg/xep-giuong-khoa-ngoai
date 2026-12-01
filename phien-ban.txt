@@ -1,2 +1,2 @@
-2.9-thu2
-Phân công sinh viên Y3: chọn người bệnh theo số phòng, chọn ngẫu nhiên (chỉ quản trị viên)
+2.9-thu3
+Trang trí Giáng Sinh – năm mới: dây đèn 15/12 → 1/1, thiệp Giáng Sinh 24–25/12, pháo hoa năm mới 31/12–1/1

@@ -23,6 +23,25 @@ Các địa chỉ này cùng một trang web nên trên cùng một máy, bản 
 
 ---
 
+## 2.9-thu3 — 01/12/2026 — Trang trí Giáng Sinh – năm mới
+
+- **File:** `phien-ban/v2.9-thu3/XepGiuong_KhoaNgoai.html` · nhãn git `v2.9-thu3`.
+- **Bối cảnh:** bác sĩ muốn giao diện mừng Giáng Sinh và năm mới. Tôi dựng 4 kiểu xem thử (trang riêng tư, tên người bệnh giả); bác sĩ chọn A + C + D, hiện cho mọi tài khoản, ngày và cách bật theo đề xuất. Không đổi bố cục app.
+- **Máy chủ:** không đổi.
+
+**Mới** (mọi tài khoản, mọi máy; không in ra giấy):
+
+1. **Dây đèn đầu trang, 15/12 → 1/1:** dây thông có đèn màu nhấp nháy chậm dưới thanh trên, cây thông nhỏ cạnh tên khoa, dòng chữ "Giáng Sinh an lành" (đến 25/12), từ 26/12 là "Chúc mừng năm mới 2027". Chỉ là hình nền, không che nút.
+2. **Thiệp Giáng Sinh, 24–25/12:** cây thông, "Merry Christmas" và một lời chúc ngẫu nhiên; tuyết và sao vàng rơi khoảng 4 giây; tự đóng sau 6 giây. Nút **Giáng Sinh** để xem lại.
+3. **Pháo hoa năm mới, 31/12–1/1:** màn hình tối như trời đêm khoảng 5 giây, pháo hoa nổ, thiệp "Chúc mừng năm mới 2027"; tự đóng sau 6,5 giây. Nút **Năm mới** để xem lại.
+4. Thiệp bật như lẵng hoa 20/10: lần đầu mở app trong ngày trên mỗi máy, và thỉnh thoảng sau khi bấm nút (30%, cách nhau ít nhất 30 giây). Bấm xuyên qua được, trừ ô thiệp (bấm vào thiệp là đóng).
+5. Máy để mở app qua đêm: lần bấm đầu tiên của ngày mới sẽ bật hoặc tắt trang trí theo ngày (trước đây lẵng hoa 20/10 chỉ kiểm lúc mở trang).
+6. Xem thử ngoài ngày: thêm `?hoa=noel` hoặc `?hoa=ny` vào địa chỉ (`?hoa` vẫn là lẵng hoa 20/10).
+
+**Đã thử:** mốc ngày bằng phép thử chạy node (20/10, 14/12, 15/12, 24/12, 25/12, 26/12, 31/12, 1/1, 2/1, 24/12/2027 – đúng cả 10); bản xem thử `?hoa=noel`, `?hoa=ny`, `?hoa`, ngày thường (không trang trí, không nút); bấm xuyên qua thiệp mở được bảng khác; pháo hoa vẽ đủ (chạy từng khung); khổ 1280 và 375 px; không dùng `?.`, `??`, `replaceAll`, `at()`.
+
+**Chưa thử:** máy Win7 ở khoa (độ mượt của hoạt hình), iPhone/iPad thật; trên sơ đồ thật.
+
 ## 2.9-thu2 — 16/11/2026 — Khung chọn người bệnh cho nhóm: sắp theo phòng, chọn ngẫu nhiên
 
 - **File:** `phien-ban/v2.9-thu2/XepGiuong_KhoaNgoai.html` · nhãn git `v2.9-thu2`.
