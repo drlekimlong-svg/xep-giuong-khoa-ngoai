@@ -1,2 +1,2 @@
 3.0-thu1
-Thêm mục Hội chẩn ung thư cho bác sĩ. Phiếu chung cần được kích hoạt trên máy chủ. Giữ nguyên cách xếp giường.
+Đã mở Hội chẩn ung thư cho bác sĩ và quản trị viên. Đăng ký từ hồ sơ người bệnh hoặc xem buổi họp trên thanh công cụ. Giữ nguyên cách xếp giường.

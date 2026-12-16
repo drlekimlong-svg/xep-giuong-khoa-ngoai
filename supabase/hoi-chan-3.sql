@@ -24,6 +24,11 @@ create table if not exists private.hc_v3_audit (
 );
 alter table private.hc_v3_audit enable row level security;
 revoke all on private.hc_v3_audit from public, anon, authenticated, service_role;
+-- Nhật ký chỉ do trigger nội bộ ghi. Không cho ứng dụng truy cập trực tiếp,
+-- kể cả khi về sau có thêm chính sách cho phép đọc bảng.
+drop policy if exists hc_v3_audit_internal on private.hc_v3_audit;
+create policy hc_v3_audit_internal on private.hc_v3_audit
+  as restrictive for all to public using (false) with check (false);
 
 create or replace function private.hc_v3_allowed() returns boolean
 language sql stable security definer set search_path = '' as $$
@@ -36,13 +41,23 @@ revoke all on function private.hc_v3_allowed() from public, anon, authenticated,
 grant execute on function private.hc_v3_allowed() to authenticated;
 
 -- Không mở quyền đọc cả bảng tài khoản. Tên trùng nhau vẫn có UUID khác nhau.
-create or replace function public.hc_v3_team()
+create or replace function private.hc_v3_team_members()
 returns table(user_id uuid, full_name text)
 language sql stable security definer set search_path = '' as $$
   select s.user_id, s.full_name from public.staff s
   where (select private.hc_v3_allowed())
     and s.active and not s.must_change and s.role in ('doctor','admin')
   order by s.full_name, s.user_id
+$$;
+revoke all on function private.hc_v3_team_members() from public, anon, authenticated, service_role;
+grant execute on function private.hc_v3_team_members() to authenticated;
+
+-- RPC công khai chạy theo quyền người gọi. Chỉ hàm nội bộ đã kiểm tra vai trò
+-- mới truy vấn được danh bạ, kể cả khi có yêu cầu trực tiếp ngoài giao diện.
+create or replace function public.hc_v3_team()
+returns table(user_id uuid, full_name text)
+language sql stable security invoker set search_path = '' as $$
+  select t.user_id, t.full_name from private.hc_v3_team_members() t
 $$;
 revoke all on function public.hc_v3_team() from public, anon, authenticated, service_role;
 grant execute on function public.hc_v3_team() to authenticated;

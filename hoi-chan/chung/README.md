@@ -4,8 +4,10 @@ Truy cập đường dẫn chung.html quen thuộc. Bác sĩ và quản trị vi
 
 ## Điều kiện sử dụng
 
+Kho phiếu chung của khoa đã được kích hoạt ngày 16/12/2026. Bác sĩ không cần chạy tệp SQL. Chỉ mở bản tập huấn riêng nếu muốn thử với dữ liệu giả.
+
 - Trước khi dùng ca thật, xác nhận phạm vi lưu trữ dữ liệu, danh sách tài khoản bác sĩ và quản trị viên với người phụ trách bệnh viện. Tất cả tài khoản bác sĩ và quản trị viên đang hoạt động đã đổi mật khẩu được xem và cập nhật phiếu chung của khoa, kể cả nháp. Điều dưỡng, tài khoản chỉ xem và tài khoản bị khóa không truy cập kho hội chẩn.
-- Chạy **riêng** [hoi-chan-3.sql](../../supabase/hoi-chan-3.sql) bằng quyền quản trị dự án Supabase của khoa. Cần có các bảng staff và ward_state của bản 2.x. Không chạy lại bộ tạo tài khoản hay thiết lập sơ đồ cũ. Tập lệnh tạo kho hội chẩn rỗng, kiểm soát quyền theo hàng, danh bạ bác sĩ và nhật ký người lưu theo phiên bản.
+- **Chỉ dành cho quản trị viên khi cài đặt trên dự án mới.** Chạy riêng [hoi-chan-3.sql](../../supabase/hoi-chan-3.sql) bằng quyền quản trị Supabase. Cần có các bảng staff và ward_state của bản 2.x. Không chạy lại bộ tạo tài khoản hay thiết lập sơ đồ cũ. Tập lệnh tạo kho hội chẩn rỗng, kiểm soát quyền theo hàng, danh bạ bác sĩ và nhật ký người lưu theo phiên bản.
 - Nếu chưa kích hoạt, nút hội chẩn hiển thị thông báo và lối mở bản tập huấn với ca giả. Bản tập huấn dùng kho riêng, không thể chuyển các ca này lên hệ thống chung.
 - Phiếu chốt ở đây là bản lưu nội bộ. Vẫn thực hiện ký, lưu hồ sơ, xử trí kịp thời và bảo mật theo quy trình của bệnh viện. Bản sao lưu của sơ đồ giường không chứa dữ liệu hội chẩn. Quản trị viên cần đưa kho mới vào kế hoạch sao lưu của đơn vị.
 

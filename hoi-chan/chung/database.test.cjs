@@ -77,13 +77,17 @@ async function test(){
   assert.deepEqual(await snapshot(),before);
   const seed = {id:'khoa-ngoai',version:1,data:initial};
   assert.deepEqual(await read(),seed);
+  assert.deepEqual(await run("select permissive, qual, with_check from pg_policies where schemaname='private' and tablename='hc_v3_audit' and policyname='hc_v3_audit_internal'"),[{permissive:'RESTRICTIVE',qual:'false',with_check:'false'}]);
+  assert.deepEqual(await run("select prosecdef from pg_proc where oid='public.hc_v3_team()'::regprocedure"),[{prosecdef:false}]);
   console.log('01 install, rerun, original ward preserved');
   await login(0);
-  for(const f of [read,team,()=>patch(1,initial)]) await assert.rejects(f,{code:'42501'});
+  const internalTeam = () => run('select * from private.hc_v3_team_members()');
+  for(const f of [read,team,internalTeam,()=>patch(1,initial)]) await assert.rejects(f,{code:'42501'});
   for(const who of [4,5,6,7,8,9]){
     await login(who);
     assert.equal(await read(),undefined);
     assert.deepEqual(await team(),[]);
+    assert.deepEqual(await internalTeam(),[]);
     assert.deepEqual(await patch(1,initial),[]);
   }
   for(const who of [3,2,1]){
