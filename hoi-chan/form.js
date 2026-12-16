@@ -1,0 +1,295 @@
+/* Phiếu đăng ký. Dữ liệu chỉ được chuyển cho ứng dụng qua save(). */
+(function () {
+  'use strict';
+
+  const templates = {
+    'Tiêu hóa': [
+      ['Vị trí tổn thương', 'Cơ quan, đoạn, mốc giải phẫu'],
+      ['Nội soi', 'Ngày soi, vị trí, mô tả chính', true],
+      ['Giải phẫu bệnh', 'Vị trí lấy mẫu và kết quả', true],
+      ['CT / MRI', 'Ngày chụp, phát hiện chính', true]
+    ],
+    'Gan mật': [
+      ['Vị trí tổn thương', 'Phân thùy gan, đường mật…'],
+      ['Bệnh gan nền', 'Tiền sử và tình trạng hiện tại'],
+      ['CT / MRI', 'Số lượng, kích thước, vị trí', true],
+      ['Phim gốc', 'Nơi chụp và ngày chụp', true],
+      ['Xét nghiệm', 'Kết quả liên quan và ngày làm', true]
+    ],
+    'U tuyến giáp': [
+      ['Nhân cần bàn', 'Bên, vị trí, kích thước'],
+      ['Siêu âm tuyến giáp', 'Đặc điểm nhân và phân loại trên phiếu', true],
+      ['Tế bào học', 'Vị trí lấy mẫu và kết quả', true],
+      ['Hạch cổ', 'Vị trí và mô tả trên siêu âm', true]
+    ]
+  };
+  const groups = Object.keys(templates);
+  const states = ['Đã có', 'Đang chờ', 'Chưa có', 'Không áp dụng'];
+  const reasons = ['Đối chiếu kết quả', 'Đọc lại phim', 'Xác định giai đoạn', 'Hướng điều trị', 'Trước mổ', 'Sau mổ', 'Ý kiến chuyên khoa', 'Hội chẩn lại'];
+  const extra = {
+    'Tiêu hóa': ['CEA', 'MRI vùng chậu', 'Giai đoạn', 'Điều trị trước đó'],
+    'Gan mật': ['Số lượng và kích thước u', 'Chức năng gan', 'AFP', 'Mạch máu', 'Tổn thương ngoài gan'],
+    'U tuyến giáp': ['TI-RADS và hệ thống sử dụng', 'Bethesda', 'Chức năng tuyến giáp', 'Phẫu thuật trước đó', 'Giải phẫu bệnh']
+  };
+  const pending = status => status === 'Đang chờ' || status === 'Chưa có';
+  const escape = value => String(value ?? '').replace(/[&<>"']/g, c =>
+    ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+  const options = (values, active) => values.map(value =>
+    `<option value="${escape(value)}"${active === value ? ' selected' : ''}>${escape(value)}</option>`).join('');
+
+  function sample(group) {
+    const result = (label, value, status = 'Đã có') => ({label, value, status, due: ''});
+    if (group === 'Gan mật') return {
+      group, disease: 'U gan', reason: 'Đọc lại phim',
+      summary: 'Hai lần chụp tại hai cơ sở ghi nhận kích thước tổn thương khác nhau. Hiện có phim CT và báo cáo MRI.',
+      question: 'Hai báo cáo có mô tả cùng một tổn thương gan không? Kích thước có thay đổi giữa hai lần chụp không?',
+      wish: 'Mong hạn chế đi lại giữa các cơ sở.',
+      details: [
+        {label: 'Vị trí tổn thương', value: 'Gan phải, phân thùy sau'},
+        result('CT / MRI', 'CT mô tả tổn thương 25 mm, báo cáo MRI ghi 29 mm.'),
+        result('Phim gốc', 'Đã liên hệ cơ sở ngoài để lấy phim MRI.', 'Đang chờ')
+      ]
+    };
+    if (group === 'U tuyến giáp') return {
+      group, disease: 'Nhân giáp thùy phải', reason: 'Đối chiếu kết quả',
+      summary: 'Siêu âm ghi nhận hai nhân ở thùy phải. Phiếu tế bào học chỉ ghi bên phải. Đã có sơ đồ chọc hút.',
+      question: 'Mẫu tế bào học được lấy từ nhân nào trong hai nhân giáp bên phải?',
+      wish: 'Muốn được giải thích vì sao cần đối chiếu hai kết quả.',
+      details: [
+        {label: 'Nhân cần bàn', value: 'Hai nhân ở thùy phải'},
+        result('Siêu âm tuyến giáp', 'Nhân cực trên 12 mm, nhân cực dưới 18 mm.'),
+        result('Tế bào học', 'Có phiếu kết quả và sơ đồ vị trí lấy mẫu.')
+      ]
+    };
+    return {
+      group: 'Tiêu hóa', disease: 'U trực tràng', reason: 'Đối chiếu kết quả',
+      summary: 'Nội soi và MRI mô tả vị trí u trực tràng khác nhau. Đã có phim gốc và báo cáo đọc lại.',
+      question: 'Vị trí u trên MRI và nội soi có phù hợp với nhau không? Sự khác biệt này có làm thay đổi kế hoạch điều trị?',
+      wish: 'Muốn trao đổi với gia đình trước khi quyết định.',
+      details: [
+        {label: 'Vị trí tổn thương', value: 'Trực tràng'},
+        result('Nội soi', 'Bờ dưới u cách rìa hậu môn 7 cm.'),
+        result('CT / MRI', 'MRI mô tả bờ dưới u cách rìa hậu môn 9 cm.')
+      ]
+    };
+  }
+
+  function mount(el, initial, {save, cancel, minDay = '', doctors = []}) {
+    const p = initial.patient || {};
+    const again = !!(initial.previousId || initial.previousText);
+    const editing = initial.status === 'ready' || initial.status === 'waiting';
+    let group = groups.includes(initial.group) ? initial.group : groups[0];
+    const doctor = initial.doctor || p.doctor || '';
+    const roster = [...new Set([doctor, ...doctors].filter(Boolean))];
+    const identity = [p.hisCode, p.gender === 'M' ? 'Nam' : p.gender === 'F' ? 'Nữ' : '', p.yob,
+      p.room && 'P. ' + p.room, p.bed && 'Giường ' + p.bed].filter(Boolean).join(' · ');
+    const cache = new Map([[group, {disease: initial.disease ?? p.dx ?? '', details: initial.details || []}]]);
+    let changed = false, saving = false;
+
+    el.innerHTML = `<form class="hcf" autocomplete="off" novalidate>
+      <div class="hcf-intro">
+        <h2>${again ? 'Hội chẩn lại' : editing ? 'Cập nhật phiếu hội chẩn' : 'Đăng ký hội chẩn'}</h2>
+        <div><strong>${escape(p.name)}</strong> <span>${escape(identity)}</span></div>
+      </div>
+      <div class="hcf-slots">
+        <label><span>Buổi hội chẩn <small data-day></small></span>
+          <input name="day" type="date" value="${escape(initial.day)}" min="${escape(minDay)}" required>
+        </label>
+        <label>BS trình ca
+          <input name="doctor" type="text" list="hcf-doctors" value="${escape(doctor)}" placeholder="Chọn hoặc nhập họ tên" required>
+          <datalist id="hcf-doctors">${options(roster)}</datalist>
+        </label>
+        <label>Nhóm bệnh<select name="group">${options(groups, group)}</select></label>
+      </div>
+      ${again ? `<div class="hcf-return">
+        <div><strong>Lần hội chẩn trước</strong><p>${escape(initial.previousText || 'Chưa ghi kết luận.')}</p></div>
+        <label>Thông tin mới từ lần trước<textarea name="update" rows="2" placeholder="Kết quả mới hoặc vấn đề còn vướng">${escape(initial.update)}</textarea></label>
+      </div>` : ''}
+      <div class="hcf-columns">
+        <div class="hcf-pane">
+          <label>Bệnh lý cần hội chẩn<input type="text" name="disease" placeholder="Chẩn đoán hoặc vấn đề đang nghi ngờ" required></label>
+          <div>
+            <label for="hcf-reason">Lý do hội chẩn</label>
+            <div class="hcf-choices">${reasons.map((reason, i) => `<button type="button" data-reason="${i}">${reason}</button>`).join('')}</div>
+            <input id="hcf-reason" type="text" name="reason" value="${escape(initial.reason)}" placeholder="Chọn ở trên hoặc tự nhập lý do">
+          </div>
+          <label class="hcf-question">Khoa cần thống nhất điều gì?
+            <textarea name="question" rows="3" placeholder="Ghi câu hỏi cụ thể để các bác sĩ chuẩn bị trước buổi họp." required>${escape(initial.question)}</textarea>
+          </label>
+          <label>Tóm tắt bệnh sử và điều trị
+            <textarea name="summary" rows="3" placeholder="Diễn tiến chính, can thiệp đã thực hiện, tình trạng hiện tại…">${escape(initial.summary)}</textarea>
+          </label>
+          <label>Nguyện vọng của người bệnh
+            <textarea name="wish" rows="2" placeholder="Mong muốn hoặc hoàn cảnh cần lưu ý, nếu có">${escape(initial.wish)}</textarea>
+          </label>
+        </div>
+        <div class="hcf-pane">
+          <div><h3>Thông tin <span data-specialty></span></h3>
+            <p>Chỉ điền mục liên quan. Có thể gửi ca đang chờ kết quả.</p></div>
+          <div data-details></div>
+          <div class="hcf-choices" data-optional></div>
+          <button type="button" class="hcf-add">+ Thêm kết quả khác</button>
+        </div>
+      </div>
+      <div class="hcf-actions">
+        <div role="status" data-status></div>
+        <button type="button" data-cancel>Hủy</button>
+        ${editing ? '' : '<button type="button" data-draft>Lưu nháp</button>'}
+        <button type="submit" class="hcf-send">${editing ? 'Lưu thay đổi' : 'Gửi đăng ký'}</button>
+      </div>
+    </form>`;
+    const form = el.querySelector('.hcf');
+    const field = name => form.elements.namedItem(name);
+    const list = form.querySelector('[data-details]');
+    const notice = form.querySelector('[data-status]');
+    const byReason = [...form.querySelectorAll('[data-reason]')];
+    function reasonState() {
+      byReason.forEach((button, i) => button.setAttribute('aria-pressed', String(field('reason').value.trim() === reasons[i])));
+    }
+    function showDay() {
+      const d = field('day').value;
+      form.querySelector('[data-day]').textContent = d ? new Date(d + 'T12:00:00').toLocaleDateString('vi-VN', {weekday: 'long',day:'2-digit',month:'2-digit'}) : '';
+    }
+    function addRow(detail, template) {
+      const custom = !template;
+      const [label, hint, hasState] = template || [detail.label || '', 'Ghi tóm tắt kết quả', true];
+      const row = document.createElement('div');
+      row.className = 'hcf-row';
+      const name = label || 'kết quả khác';
+      row.innerHTML = `<div class="hcf-rowtop">
+        ${custom ? `<input type="text" data-key aria-label="Tên kết quả" placeholder="Tên kết quả" value="${escape(label)}">`
+          : `<strong data-fixed>${escape(label)}</strong>`}
+        ${hasState || detail.status ? `<select data-state aria-label="Tình trạng ${escape(name)}">
+          <option value="">Tình trạng</option>${options(states, detail.status)}</select>` : ''}
+        ${custom ? '<button type="button" data-remove aria-label="Bỏ kết quả này">×</button>' : ''}
+      </div>
+      <textarea rows="2" data-value aria-label="${escape(name)}" placeholder="${escape(hint)}">${escape(detail.value)}</textarea>
+      <label data-when hidden>Dự kiến có<input type="date" data-due value="${escape(detail.due)}"></label>`;
+      list.appendChild(row);
+      const status = row.querySelector('[data-state]');
+      const date = row.querySelector('[data-when]');
+      const updateRow = () => {
+        date.hidden = !pending(status?.value);
+        row.classList.toggle('hcf-pending', !date.hidden);
+      };
+      status?.addEventListener('change', updateRow);
+      row.querySelector('[data-remove]')?.addEventListener('click', () => {
+        row.remove();
+        changed = true;
+        refresh();
+      });
+      updateRow();
+      return row;
+    }
+    function showDetails() {
+      const data = cache.get(group) || {disease: p.dx || '', details: []};
+      field('disease').value = data.disease;
+      form.querySelector('[data-specialty]').textContent = group;
+      list.replaceChildren();
+      const rest = [...data.details];
+      for (const template of templates[group]) {
+        const i = rest.findIndex(item => item.label === template[0]);
+        addRow(i < 0 ? {} : rest.splice(i, 1)[0], template);
+      }
+      rest.forEach(item => addRow(item));
+      const quick = form.querySelector('[data-optional]');
+      quick.replaceChildren();
+      extra[group].forEach(label => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = '+ ' + label;
+        button.onclick = () => {
+          const idx = readDetails().findIndex(item => item.label === label);
+          const row = idx < 0 ? addRow({label}) : list.children[idx];
+          row.querySelector('[data-value]').focus();
+          changed = true;
+        };
+        quick.appendChild(button);
+      });
+    }
+    function readDetails() {
+      return [...list.children].map(row => {
+        const label = row.querySelector('[data-fixed]')?.textContent ?? row.querySelector('[data-key]').value.trim();
+        const value = row.querySelector('[data-value]').value.trim();
+        const status = row.querySelector('[data-state]')?.value || '';
+        const due = pending(status) ? row.querySelector('[data-due]').value : '';
+        return {label, value, status, due};
+      });
+    }
+    function refresh() {
+      const count = readDetails().filter(x => pending(x.status)).length;
+      notice.textContent = count ? `${count} mục chưa có kết quả · Gửi với trạng thái chờ` : '';
+    }
+    function validate(control, message) {
+      control.setCustomValidity(message);
+      if (message) {
+        control.reportValidity();
+        return false;
+      }
+      return true;
+    }
+    async function submit(draft) {
+      if (saving) return;
+      const data = {...initial, group};
+      for (const key of ['day', 'doctor', 'disease', 'reason', 'question', 'summary', 'wish', 'update']) {
+        if (field(key)) data[key] = field(key).value.trim();
+      }
+      if (!draft) {
+        if (!validate(field('day'), !data.day || data.day < minDay ? 'Chọn buổi hội chẩn từ hôm nay trở đi.' : '')) return;
+        if (!validate(field('doctor'), data.doctor ? '' : 'Nhập tên bác sĩ trình ca.')) return;
+        if (!validate(field('disease'), data.disease ? '' : 'Nhập bệnh lý cần hội chẩn.')) return;
+        if (!validate(field('question'), data.question ? '' : 'Ghi câu hỏi cần khoa thống nhất.')) return;
+      }
+      const details = readDetails();
+      for (const [i, detail] of details.entries()) {
+        const key = list.children[i].querySelector('[data-key]');
+        if (key && !validate(key, !detail.label && (detail.status || detail.value) ? 'Nhập tên kết quả.' : '')) return;
+      }
+      data.details = details.filter((detail, i) => detail.value || detail.status ||
+        (detail.label && list.children[i].querySelector('[data-key]')));
+      data.status = draft ? 'draft' : data.details.some(x => pending(x.status)) ? 'waiting' : 'ready';
+      saving = true;
+      try {
+        if (await save(data)) changed = false;
+      } finally {
+        saving = false;
+      }
+    }
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      submit(false);
+    });
+    form.addEventListener('input', event => {
+      changed = true;
+      event.target.setCustomValidity('');
+      if (event.target === field('day')) showDay();
+      if (event.target === field('reason')) reasonState();
+    });
+    form.addEventListener('change', event => {
+      changed = true;
+      if (event.target === field('group')) {
+        cache.set(group, {disease: field('disease').value, details: readDetails()});
+        group = field('group').value;
+        showDetails();
+      }
+      refresh();
+    });
+    byReason.forEach((button, i) => button.addEventListener('click', () => {
+      field('reason').value = reasons[i];
+      changed = true;
+      reasonState();
+    }));
+    form.querySelector('.hcf-add').addEventListener('click', () => {
+      addRow({}).querySelector('[data-key]').focus();
+    });
+    form.querySelector('[data-cancel]').addEventListener('click', () => {
+      if (!saving && (!changed || window.confirm('Bỏ các thay đổi chưa lưu trên phiếu hội chẩn?'))) cancel();
+    });
+    form.querySelector('[data-draft]')?.addEventListener('click', () => submit(true));
+    showDetails();
+    showDay();
+    reasonState();
+    refresh();
+  }
+  window.HCForm = {mount, sample};
+})();

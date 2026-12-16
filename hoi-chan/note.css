@@ -1,0 +1,101 @@
+#hc-root .hcn {
+  --note-stroke: var(--hc-line, #d7e2e7);
+  --note-color: var(--hc-teal, #0e6655);
+  color: var(--hc-ink, #162d39);
+  font: 14px/1.45 "Segoe UI", sans-serif;
+  max-width: 900px;
+  margin: 0 auto;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+#hc-root .hcn * { box-sizing: border-box; min-width: 0; }
+#hc-root .hcn [hidden] { display: none !important; }
+#hc-root .hcn .hcn-context {
+  padding: 12px 16px;
+  background: #e9f6f1;
+  color: var(--note-color);
+  border-radius: 6px;
+  border-left: 4px solid;
+  margin-bottom: 14px;
+}
+#hc-root .hcn .hcn-context strong { display: block; font-size: 16px; margin-top: 3px; white-space: pre-wrap; }
+#hc-root .hcn summary { margin-top: 6px; cursor: pointer; }
+#hc-root .hcn p { margin: 6px 0 0; color: #506573; white-space: pre-wrap; }
+#hc-root .hcn form, #hc-root .hcn .hcn-preview {
+  background: white;
+  padding: clamp(12px, 2vw, 20px);
+  border: 1px solid var(--note-stroke);
+  border-radius: 6px;
+}
+#hc-root .hcn form, #hc-root .hcn .hcn-discussed, #hc-root .hcn .hcn-work,
+#hc-root .hcn .hcn-tasks { display: grid; gap: 12px; }
+#hc-root .hcn .hcn-tasks:empty { display: none; }
+#hc-root .hcn label, #hc-root .hcn legend { display: block; font: inherit; font-weight: 600; margin: 0; padding: 0; }
+#hc-root .hcn h3 { color: var(--note-color); font-size: 16px; margin: 0; }
+#hc-root .hcn :is(input:not([type=checkbox],[type=radio]), textarea) {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  border: 1px solid #b7cbd0;
+  background: #fff;
+  border-radius: 6px;
+  padding: 8px 10px;
+  color: inherit;
+  font: 400 14px/1.45 "Segoe UI", sans-serif;
+  min-height: 39px;
+}
+#hc-root .hcn textarea { resize: vertical; }
+#hc-root .hcn :is(input,textarea,button,summary):focus-visible { outline: 2px solid var(--note-color); outline-offset: 2px; }
+#hc-root .hcn input:is([type=checkbox],[type=radio]) {
+  width: 17px; height: 17px; margin: 0; flex: none; accent-color: var(--note-color);
+}
+#hc-root .hcn button, #hc-root .hcn .hcn-select label {
+  padding: 8px 12px;
+  min-height: 40px;
+  font: inherit;
+  font-weight: 600;
+  border: 1px solid var(--note-stroke);
+  border-radius: 6px;
+  background: white;
+  color: var(--note-color);
+  cursor: pointer;
+}
+#hc-root .hcn .hcn-select { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; grid-template-columns: repeat(3, 1fr); }
+#hc-root .hcn legend { margin-bottom: 6px; }
+#hc-root .hcn .hcn-select label, #hc-root .hcn .hcn-check { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+#hc-root .hcn .hcn-select label:has(:checked), #hc-root .hcn button:hover:not(:disabled) { background: #ebf7f3; border-color: var(--note-color); }
+#hc-root .hcn .hcn-pair { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
+#hc-root .hcn .hcn-follow, #hc-root .hcn .hcn-actions, #hc-root .hcn .hcn-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#hc-root .hcn .hcn-follow { gap: 18px; }
+#hc-root .hcn .hcn-defer .hcn-actions { margin-top: 6px; }
+#hc-root .hcn .hcn-actions button { font-size: 13px; min-height: 34px; padding: 5px 10px; }
+#hc-root .hcn .hcn-task {
+  display: grid;
+  grid-template-columns: 2fr 1.25fr minmax(154px, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+  padding: 10px;
+  background: #f3f7f9;
+  border-radius: 6px;
+}
+#hc-root .hcn .hcn-task button { color: #9a392c; }
+#hc-root .hcn .hcn-bar { border-top: 1px solid var(--note-stroke); padding-top: 14px; margin-top: 8px; }
+#hc-root .hcn .hcn-bar button:first-child { margin-right: auto; }
+#hc-root .hcn button.hcn-primary { color: white; background: var(--note-color); border-color: var(--note-color); }
+#hc-root .hcn button.hcn-primary:hover:not(:disabled) { background: #075446; }
+#hc-root .hcn button:disabled { cursor: default; opacity: .55; }
+#hc-root .hcn dl { display: grid; grid-template-columns: 170px 1fr; margin: 12px 0 16px; }
+#hc-root .hcn dt, #hc-root .hcn dd { padding: 8px 0; border-bottom: 1px solid var(--note-stroke); margin: 0; white-space: pre-wrap; }
+#hc-root .hcn dt { font-weight: 600; }
+@container (max-width: 650px) {
+  #hc-root .hcn .hcn-task { grid-template-columns: 1fr 1fr; }
+  #hc-root .hcn .hcn-task button { justify-self: end; }
+  #hc-root .hcn .hcn-select { grid-template-columns: 1fr; gap: 6px; }
+}
+@container (max-width: 480px) {
+  #hc-root .hcn .hcn-pair, #hc-root .hcn .hcn-task, #hc-root .hcn dl { grid-template-columns: 1fr; gap: 6px; }
+  #hc-root .hcn dt { padding-bottom: 0; border: 0; }
+  #hc-root .hcn dd { padding-top: 0; }
+  #hc-root .hcn .hcn-bar button { flex: 1 1 auto; padding: 8px; }
+  #hc-root .hcn :is(input:not([type=checkbox],[type=radio]), textarea) { font-size: 16px; }
+}
