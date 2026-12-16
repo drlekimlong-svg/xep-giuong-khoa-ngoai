@@ -4,7 +4,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const read = file => fs.readFileSync(path.join(__dirname,file),'utf8').replace(/\r\n/g,'\n');
-let page = read('../XepGiuong_KhoaNgoai.html');
+// Pin the rehearsal to the last unconnected baseline. Never import the live
+// bridge or any login session from the currently deployed app.
+let page = read('../phien-ban/v2.9-thu3/XepGiuong_KhoaNgoai.html');
 function replace(old, value) {
   if (!page.includes(old)) throw Error('Không tìm thấy điểm tích hợp: ' + old);
   page=page.replace(old,()=>value);

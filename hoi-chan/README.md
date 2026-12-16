@@ -1,6 +1,8 @@
 # Hội chẩn ung thư Khoa Ngoại An Bình 3.0
 
-**Bản tập huấn ngoại tuyến, chỉ dùng dữ liệu giả.** Tải [HoiChan-UngThu-3.0.html](./HoiChan-UngThu-3.0.html) và mở tệp đã tải bằng Chrome hoặc Edge trên máy tính. Nút tải tệp gốc trên GitHub nằm ở góc trên của khung mã. Không cần cài đặt, tài khoản hoặc máy chủ. Chỉ tệp trong thư mục này là bản thử hội chẩn. Các lối vào ở thư mục gốc vẫn là ứng dụng xếp giường trước đây.
+**Bản tập huấn ngoại tuyến, chỉ dùng dữ liệu giả.** Tải [HoiChan-UngThu-3.0.html](./HoiChan-UngThu-3.0.html) và mở tệp đã tải bằng Chrome hoặc Edge trên máy tính. Nút tải tệp gốc trên GitHub nằm ở góc trên của khung mã. Không cần cài đặt, tài khoản hoặc máy chủ.
+
+Để sử dụng hội chẩn trong ứng dụng xếp giường với tài khoản bác sĩ, xem [hướng dẫn bản dùng chung](chung/README.md).
 
 ## Tập một buổi sáng thứ Hai
 
@@ -16,7 +18,7 @@
 - Một máy, một cửa sổ điều khiển. Chỉ lưu trong trình duyệt hiện tại. Đổi đường dẫn tệp hoặc trình duyệt có thể làm xuất hiện bộ mẫu mới. Cửa sổ máy chiếu chỉ dùng để xem.
 - Không nhập dữ liệu thật. Không đăng nhập, đồng bộ, ký số hay gửi thông tin vào hồ sơ bệnh án. Chức danh và bước xác nhận chỉ để tập. Xử lý ca thật theo quy trình của bệnh viện.
 - Trang tập huấn sử dụng các khóa riêng dưới tiền tố `anbinh.hc3.sandbox.`, chỉ khởi động ở chế độ mẫu, chặn kết nối mạng bằng CSP, bỏ chức năng kết nối máy chủ, đọc danh sách bệnh nhân từ tệp và kiểm tra cập nhật.
-- Các tệp ứng dụng xếp giường cũ ở thư mục gốc được giữ nguyên. Không trỏ GitHub Pages sang nhánh này.
+- Tệp tập huấn chạy độc lập. Không có chức năng chuyển phiếu tập huấn vào kho hội chẩn của khoa.
 
 ## Tạo và kiểm tra bản HTML
 

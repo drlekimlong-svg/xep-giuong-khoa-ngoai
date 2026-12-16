@@ -1,4 +1,4 @@
-// Phiếu ghi nhận nội bộ của bản thử. Phần lưu dữ liệu do trang hội chẩn đảm nhiệm.
+// Phiếu ghi nhận nội bộ. Trang hội chẩn đảm nhiệm phần lưu dữ liệu.
 (function () {
   'use strict';
 
@@ -13,11 +13,21 @@
   const date = s => s ? s.split('-').reverse().join('/') : '';
   let counter = 0;
 
-  function mount(el, c, { save, cancel, doctors = [], defaultNext = '', minDay = c.day }) {
+  function mount(el, c, {
+    save, cancel, doctors = [], defaultNext = '', minDay = c.day,
+    live = false, canFinalize = false, chairName = ''
+  }) {
     const old = c.note || {};
     const person = c.patient || {};
+    const allowed = !live || canFinalize === true;
+    const chair = String((old.final && old.chair) || chairName || '').trim();
+    const instruction = chair
+      ? `Chỉ chủ trì ${chair} có thể xác nhận kết quả sau khi xem trước.`
+      : allowed ? 'Bạn là chủ trì. Hãy xem trước khi xác nhận kết quả.'
+        : 'Chưa chọn chủ trì. Hãy lưu nháp, sau đó chọn chủ trì trong “Thiết lập buổi họp”.';
+    let saving = false, finalized = !!old.final;
     const listId = 'hcn-staff-' + ++counter;
-    const chosen = Object.hasOwn(outcomes, old.outcome) ? old.outcome : 'agreed';
+    const chosen = Object.prototype.hasOwnProperty.call(outcomes, old.outcome) ? old.outcome : 'agreed';
     const title = [person.name, person.hisCode, date(c.day)].filter(Boolean).join(' · ');
     const label = (name, caption, value, hint = '', rows = 0) => {
       const attrs = `name="${name}" placeholder="${escape(hint)}"`;
@@ -33,6 +43,7 @@
           <div>${escape(title)}</div>
           <strong>${escape(c.question || c.disease || person.dx)}</strong>
           ${c.summary ? `<details><summary>Tóm tắt lúc đăng ký</summary><p>${escape(c.summary)}</p></details>` : ''}
+          ${live && !old.final ? `<p>${escape(instruction)}</p>` : ''}
         </div>
         <form autocomplete="off" novalidate>
           <fieldset class="hcn-select">
@@ -75,6 +86,7 @@
               <button type="button" data-task="">+ Việc khác</button>
             </div>
           </div>
+          <div class="hcn-message" role="status" hidden></div>
           <div class="hcn-bar">
             <button type="button" data-back>Hủy</button>
             <button type="button" data-draft>Lưu nháp</button>
@@ -139,17 +151,49 @@
         nextDay: follow() ? value('nextDay') : '', final
       };
     }
-    const initial = JSON.stringify(read(false));
+    let initial = JSON.stringify(read(false));
+    async function persist(note) {
+      if (saving || finalized || (note.final && (!allowed || preview.hidden))) return;
+      const message = (preview.hidden ? form : preview).querySelector('.hcn-message');
+      const controls = box.querySelectorAll('button:enabled, input:enabled, textarea:enabled');
+      saving = true;
+      controls.forEach(control => { control.disabled = true; });
+      box.setAttribute('aria-busy', 'true');
+      message.hidden = false;
+      message.textContent = note.final ? 'Đang xác nhận…' : 'Đang lưu nháp…';
+      let saved = false;
+      try {
+        saved = (await save(note)) === true;
+      } catch {
+        // Không đưa chi tiết hệ thống hoặc dữ liệu hồ sơ vào thông báo.
+      } finally {
+        controls.forEach(control => { control.disabled = false; });
+        box.removeAttribute('aria-busy');
+        saving = false;
+      }
+      if (!saved) {
+        message.textContent = 'Chưa xác nhận được việc lưu. Nội dung vẫn còn trên màn hình. Hãy kiểm tra trước khi thử lại.';
+        return;
+      }
+      initial = JSON.stringify(read(false));
+      if (note.final) {
+        finalized = true;
+        if (box.isConnected) showPreview(note);
+      } else {
+        message.textContent = 'Đã lưu nháp.';
+      }
+    }
     find('[data-back]').onclick = () => {
-      if (initial === JSON.stringify(read(false)) || window.confirm('Bỏ các thay đổi chưa lưu?')) cancel();
+      if (!saving && (initial === JSON.stringify(read(false)) || window.confirm('Bỏ các thay đổi chưa lưu?'))) cancel();
     };
-    find('[data-draft]').onclick = () => save(read(false));
+    find('[data-draft]').onclick = () => persist(read(false));
     function invalid(input, message) {
       input.setCustomValidity(message);
       input.reportValidity();
       input.setCustomValidity('');
     }
     find('[data-preview]').onclick = () => {
+      if (saving || finalized) return;
       const note = read(false);
       if (note.outcome === 'deferred') {
         if (!note.plan) return invalid(field('reason'), 'Vui lòng ghi lý do chuyển phiên.');
@@ -168,6 +212,7 @@
     };
     function showPreview(note) {
       const deferred = note.outcome === 'deferred';
+      const confirmable = !note.final && allowed;
       const row = (k, v) => v ? `<dt>${k}</dt><dd>${escape(v)}</dd>` : '';
       form.hidden = true;
       preview.hidden = false;
@@ -182,24 +227,33 @@
           ${row('Hội chẩn lại', date(note.nextDay))}
           ${(note.tasks || []).map((t, i) => row('Việc ' + (i + 1), [t.text, t.who, date(t.due)].join(' · '))).join('')}
         </dl>
-        ${note.final ? '' : `<label class="hcn-check"><input type="checkbox">Chủ trì xác nhận nội dung trên (mô phỏng)</label>`}
-        <p>Phiếu thử nghiệm chưa được lưu vào hồ sơ bệnh án.</p>
+        ${confirmable ? `<label class="hcn-check"><input type="checkbox">${live
+          ? 'Tôi xác nhận nội dung trên với tư cách chủ trì.'
+          : 'Chủ trì xác nhận nội dung trên (mô phỏng)'}</label>` : ''}
+        ${live && note.final && chair ? `<p>Chủ trì đã xác nhận · ${escape(chair)}</p>` : ''}
+        <p>${live ? 'Xác nhận này chỉ dùng trong nội bộ khoa và không thay thế việc ký hồ sơ bệnh án.'
+                  : 'Phiếu thử nghiệm chưa được lưu vào hồ sơ bệnh án.'}</p>
+        <div class="hcn-message" role="status" hidden></div>
         <div class="hcn-bar">
           <button type="button" data-edit>${note.final ? 'Quay lại' : 'Sửa nội dung'}</button>
-          ${note.final ? '' : `<button type="button" class="hcn-primary" data-final disabled>${deferred ? 'Xác nhận chuyển phiên' : 'Chốt kết luận'}</button>`}
+          ${live && !note.final ? `<button type="button" data-preview-draft class="${allowed ? '' : 'hcn-primary'}">Lưu nháp</button>` : ''}
+          ${confirmable ? `<button type="button" class="hcn-primary" data-final disabled>${deferred ? 'Xác nhận chuyển phiên' : 'Chốt kết luận'}</button>` : ''}
         </div>`;
       preview.querySelector('h3').focus();
       find('[data-edit]').onclick = () => {
+        if (saving) return;
         if (note.final) return cancel();
         preview.hidden = true;
         form.hidden = false;
         find('[data-preview]').focus();
       };
-      if (!note.final) {
+      const draft = find('[data-preview-draft]');
+      if (draft) draft.onclick = () => persist(note);
+      if (confirmable) {
         const check = preview.querySelector('input');
         const finish = find('[data-final]');
         check.onchange = () => { finish.disabled = !check.checked; };
-        finish.onclick = () => { if (check.checked) save({ ...note, final: true }); };
+        finish.onclick = () => { if (check.checked) persist({ ...note, final: true }); };
       }
     }
     if (old.final) showPreview(old);

@@ -1,2 +1,2 @@
-2.9-thu3
-Trang trí Giáng Sinh – năm mới: dây đèn 15/12 → 1/1, thiệp Giáng Sinh 24–25/12, pháo hoa năm mới 31/12–1/1
+3.0-thu1
+Thêm mục Hội chẩn ung thư cho bác sĩ. Phiếu chung cần được kích hoạt trên máy chủ. Giữ nguyên cách xếp giường.

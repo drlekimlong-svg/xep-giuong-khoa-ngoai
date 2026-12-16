@@ -23,6 +23,13 @@ Các địa chỉ này cùng một trang web nên trên cùng một máy, bản 
 
 ---
 
+## 3.0-thu1 — 16/12/2026 — Hội chẩn ung thư trong bản dùng chung
+
+- Giữ nguyên đường dẫn, đăng nhập, sơ đồ và cách lưu giường. Thêm nút mở hội chẩn tại thanh công cụ và hồ sơ người bệnh cho bác sĩ và quản trị viên.
+- Tách [kho hội chẩn](supabase/hoi-chan-3.sql) khỏi sơ đồ. Cần kích hoạt riêng trên máy chủ. Chưa kích hoạt thì báo rõ và có đường dẫn tập huấn. Không dùng dữ liệu giả trong hệ thống chung.
+- Danh sách theo buổi, ba mẫu bệnh lý, xác nhận đợt điều trị, lịch 90 phút, chuyên đề, trình chiếu, lưu nháp và chốt theo tài khoản chủ trì, hẹn lại và việc sau họp.
+- [Hướng dẫn sử dụng và kiểm thử](hoi-chan/chung/README.md). Đã kiểm tra trên máy chủ giả lập và PostgreSQL trong bộ nhớ. Không dùng ca thật để thử.
+
 ## 2.9-thu3 — 01/12/2026 — Trang trí Giáng Sinh – năm mới
 
 - **File:** `phien-ban/v2.9-thu3/XepGiuong_KhoaNgoai.html` · nhãn git `v2.9-thu3`.

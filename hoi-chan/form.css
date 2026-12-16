@@ -20,6 +20,20 @@
   flex-wrap: wrap; gap: 6px 14px;
 }
 #hc-root .hcf .hcf-intro span { color: var(--hcf-muted); margin-left: 4px; }
+#hc-root .hcf .hcf-identity {
+  display: grid; gap: 7px; padding: 12px 16px; background: #eff9f6;
+  border-left: 4px solid var(--hc-teal); border-radius: 6px;
+}
+#hc-root .hcf .hcf-identifiers { display: flex; flex-wrap: wrap; gap: 5px 22px; }
+#hc-root .hcf .hcf-identifiers strong { color: var(--hc-teal); }
+#hc-root .hcf .hcf-caution { color: #754b00; font-weight: 600; }
+#hc-root .hcf label.hcf-check { display: flex; align-items: center; gap: 9px; cursor: pointer; }
+#hc-root .hcf .hcf-check input[type=checkbox] {
+  min-height: 18px; height: 18px; width: 18px; accent-color: var(--hc-teal); flex: none;
+}
+#hc-root .hcf[aria-busy=true] :is(button,input,textarea,select):disabled {
+  cursor: progress; opacity: .66;
+}
 #hc-root .hcf :is(.hcf-slots,.hcf-pane,.hcf-actions,.hcf-return) {
   display: grid; padding: 16px; gap: 14px;
   border: 1px solid var(--hc-line); border-radius: 6px; background: #fff;

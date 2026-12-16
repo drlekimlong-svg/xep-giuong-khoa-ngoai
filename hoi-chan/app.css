@@ -145,3 +145,9 @@ body.hc-active>header.top,body.hc-active>#stats,body.hc-active>main{display:none
 .hc-plan>div{margin:7px 0}
 .hc-plan>div>span{font-variant-numeric:tabular-nums;margin-right:10px;color:var(--quiet)}
 .hc-plan>p{font-size:13px;color:var(--quiet);border-top:1px solid var(--hc-line);padding-top:7px}
+
+#hc-root[aria-busy=true]{cursor:progress;opacity:.76}
+#hc-root .hc-settings select{padding:9px 10px;font:inherit;font-weight:400;border-radius:6px;border:1px solid var(--hc-line);background:#fff;max-width:100%}
+body.hc-active #updBar,body.hc-active #hoa,body.hc-active #leLights{display:none!important}
+#hc-root .hc-settings option{white-space:normal}
+#hc-root .hc-settings input,#hc-root .hc-settings textarea,#hc-root .hc-settings select{color:var(--hc-ink)}

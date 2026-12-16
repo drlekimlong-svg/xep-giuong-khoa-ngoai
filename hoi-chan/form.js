@@ -74,14 +74,16 @@
     };
   }
 
-  function mount(el, initial, {save, cancel, minDay = '', doctors = []}) {
+  function mount(el, initial, {save, cancel, minDay = '', doctors = [], live = false, sameName = false}) {
     const p = initial.patient || {};
     const again = !!(initial.previousId || initial.previousText);
     const editing = initial.status === 'ready' || initial.status === 'waiting';
     let group = groups.includes(initial.group) ? initial.group : groups[0];
     const doctor = initial.doctor || p.doctor || '';
     const roster = [...new Set([doctor, ...doctors].filter(Boolean))];
-    const identity = [p.hisCode, p.gender === 'M' ? 'Nam' : p.gender === 'F' ? 'Nữ' : '', p.yob,
+    const hisCode = String(p.hisCode ?? '').trim();
+    const admittedAt = String(p.admittedAt ?? '').replace(/^(\d{4})-(\d{2})-(\d{2}).*$/, '$3/$2/$1');
+    const identity = [live ? '' : hisCode, p.gender === 'M' ? 'Nam' : p.gender === 'F' ? 'Nữ' : '', p.yob,
       p.room && 'P. ' + p.room, p.bed && 'Giường ' + p.bed].filter(Boolean).join(' · ');
     const cache = new Map([[group, {disease: initial.disease ?? p.dx ?? '', details: initial.details || []}]]);
     let changed = false, saving = false;
@@ -91,6 +93,17 @@
         <h2>${again ? 'Hội chẩn lại' : editing ? 'Cập nhật phiếu hội chẩn' : 'Đăng ký hội chẩn'}</h2>
         <div><strong>${escape(p.name)}</strong> <span>${escape(identity)}</span></div>
       </div>
+      ${live ? `<div class="hcf-identity">
+        <div class="hcf-identifiers">
+          <strong>${hisCode ? 'Mã BN ' + escape(hisCode) : 'Chưa có mã BN'}</strong>
+          <span>Vào khoa ${escape(admittedAt || 'chưa rõ ngày')}</span>
+          <span>Mã đợt nội bộ ${escape(p.id ?? 'chưa có')}</span>
+        </div>
+        ${!hisCode || sameName ? `<div class="hcf-caution">${sameName ? 'Có người bệnh trùng tên. ' : ''}${!hisCode ? 'Thiếu mã BN. ' : ''}Kiểm tra họ tên, năm sinh và ngày vào khoa trong hồ sơ gốc trước khi lưu.</div>` : ''}
+        <label class="hcf-check"><input name="identityConfirmed" type="checkbox" required>
+          Tôi đã đối chiếu ${hisCode ? 'mã BN, ' : ''}họ tên, năm sinh và xác nhận đúng đợt điều trị.</label>
+        <p>Không ghi họ tên, mã BN, số điện thoại hoặc địa chỉ vào phần bệnh lý và nội dung trình chiếu.</p>
+      </div>` : ''}
       <div class="hcf-slots">
         <label><span>Buổi hội chẩn <small data-day></small></span>
           <input name="day" type="date" value="${escape(initial.day)}" min="${escape(minDay)}" required>
@@ -230,6 +243,8 @@
     }
     async function submit(draft) {
       if (saving) return;
+      if (live && !validate(field('identityConfirmed'), field('identityConfirmed').checked ? '' :
+        'Đối chiếu và xác nhận đúng người bệnh, đúng đợt điều trị trước khi lưu.')) return;
       const data = {...initial, group};
       for (const key of ['day', 'doctor', 'disease', 'reason', 'question', 'summary', 'wish', 'update']) {
         if (field(key)) data[key] = field(key).value.trim();
@@ -248,11 +263,26 @@
       data.details = details.filter((detail, i) => detail.value || detail.status ||
         (detail.label && list.children[i].querySelector('[data-key]')));
       data.status = draft ? 'draft' : data.details.some(x => pending(x.status)) ? 'waiting' : 'ready';
+      const controls = form.querySelectorAll('button:enabled, input:enabled, select:enabled, textarea:enabled');
       saving = true;
+      form.setAttribute('aria-busy', 'true');
+      controls.forEach(control => { control.disabled = true; });
+      notice.textContent = draft ? 'Đang lưu nháp…' : 'Đang lưu phiếu…';
+      let saved = false;
       try {
-        if (await save(data)) changed = false;
+        saved = (await save(data)) === true;
+      } catch {
+        // Không hiển thị chi tiết lỗi có thể chứa thông tin người bệnh.
       } finally {
+        controls.forEach(control => { control.disabled = false; });
+        form.removeAttribute('aria-busy');
         saving = false;
+      }
+      if (saved) {
+        changed = false;
+        notice.textContent = draft ? 'Đã lưu nháp.' : 'Đã lưu phiếu.';
+      } else {
+        notice.textContent = 'Chưa xác nhận được việc lưu. Nội dung vẫn còn trên phiếu. Hãy kiểm tra trước khi thử lại.';
       }
     }
     form.addEventListener('submit', event => {
@@ -260,13 +290,13 @@
       submit(false);
     });
     form.addEventListener('input', event => {
-      changed = true;
+      if (event.target.name !== 'identityConfirmed') changed = true;
       event.target.setCustomValidity('');
       if (event.target === field('day')) showDay();
       if (event.target === field('reason')) reasonState();
     });
     form.addEventListener('change', event => {
-      changed = true;
+      if (event.target.name !== 'identityConfirmed') changed = true;
       if (event.target === field('group')) {
         cache.set(group, {disease: field('disease').value, details: readDetails()});
         group = field('group').value;

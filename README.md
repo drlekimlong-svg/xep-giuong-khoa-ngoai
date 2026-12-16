@@ -1,5 +1,7 @@
 # Sơ đồ xếp giường – Khoa Ngoại
 
+**Hội chẩn ung thư 3.0** có ngay trên thanh công cụ và trong hồ sơ người bệnh của bản dùng chung cho bác sĩ và quản trị viên. Để nhận phiếu chung, cần kích hoạt bảng riêng trên Supabase. Xem [hướng dẫn hội chẩn](hoi-chan/chung/README.md) hoặc [bản tập huấn chỉ chứa ca giả](https://drlekimlong-svg.github.io/xep-giuong-khoa-ngoai/hoi-chan/HoiChan-UngThu-3.0.html).
+
 Công cụ giúp điều dưỡng xếp giường cho người bệnh Tiêu hóa và Niệu theo khu, theo giới và theo loại phòng, tự nhắc chuyển phòng khi có giường phù hợp, và in danh sách người bệnh mỗi ngày.
 
 **Xem thử giao diện:** https://drlekimlong-svg.github.io/xep-giuong-khoa-ngoai/

@@ -398,9 +398,1443 @@ button.stat:hover{border-color:var(--accent)}
   .flw table.fl th,.flw table.fl td{padding:2px 3px;font-size:11px}
 }
 </style>
+<!-- hc3:start -->
+<style id="hc-styles">
+body.hc-active>header.top,body.hc-active>#stats,body.hc-active>main{display:none}
+.hc-demo-bar{padding:10px 12px;background:#fcf4e0;border:1px solid #ebd7a0;color:#705120;border-radius:6px;margin:10px 0}
+.hc-demo-bar b{margin-right:8px}
+.bed .bd.hc-bed{background:#0c6857}
+#hc-root{--hc-ink:#162d39;--hc-teal:#0e6655;--hc-line:#d7e2e7;--quiet:#546978;--mint:#e6f5ef;--paper:#fff;color:var(--hc-ink);background:#f1f5f7;min-height:100vh;font:15px/1.48 "Segoe UI",Arial,sans-serif;overflow-wrap:anywhere}
+#hc-root *{min-width:0}
+#hc-root :focus-visible{outline:3px solid #5f91ed;outline-offset:2px}
+#hc-root h1,#hc-root h2,#hc-root h3{line-height:1.3;font-weight:650}
+#hc-root h1{font-size:21px;letter-spacing:-.55px}
+#hc-root h2{font-size:23px;letter-spacing:-.5px}
+#hc-root h3{font-size:17px;letter-spacing:-.2px}
+#hc-root svg{flex:none;vertical-align:middle}
+#hc-root small{font-size:11.5px;font-weight:700;letter-spacing:.85px}
+.hc-row,.hc-ident,.hc-days,.hc-stripe,.hc-position{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hc-wrap{width:min(1190px,94%);margin-inline:auto}
+.hc-pad{padding:22px 0 18px}
+.hc-nav{background:#fff;border-bottom:1px solid var(--hc-line)}
+.hc-nav>.hc-row,.hc-between{justify-content:space-between}
+.hc-nav>.hc-row{padding:15px 0}
+.hc-min{gap:7px;margin-bottom:5px}
+.hc-stripe{color:#ffedbc;background:#173d40;padding:5px max(3%,calc(50% - 595px));font-size:12.5px;gap:8px 14px}
+.hc-stripe span{color:#e4f7f3}
+.hc-stripe b{letter-spacing:.8px;font-size:11px}
+.hc-ident small{color:var(--hc-teal)}
+.hc-symbol{width:43px;height:43px;display:grid;place-items:center;color:#fff;background:var(--hc-teal);border-radius:6px}
+#hc-root .hc-btn{padding:9px 14px;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:39px;line-height:1.3;border:1px solid #c8d6de;border-radius:6px;background:#fff;font-size:14px;font-weight:600;transition:background .14s}
+#hc-root .hc-btn.primary{background:var(--hc-teal);color:white;border-color:var(--hc-teal)}
+#hc-root .hc-btn.light,#hc-root .hc-tabs .hc-btn,#hc-root .hc-btn.tiny{background:transparent;border-color:transparent;color:#3d5564}
+#hc-root .hc-btn.link{background:none;color:#f0fffd;border:0;margin-left:auto;font-size:12.5px;min-height:25px;padding:3px 0;text-decoration:underline;text-underline-offset:3px}
+#hc-root .hc-btn.sel,#hc-root .hc-btn.soft{background:var(--mint);border-color:#cae7dc;color:var(--hc-teal)}
+#hc-root .hc-btn.tiny{padding:3px 4px;min-height:28px}
+#hc-root .hc-btn:hover:not(.link){border-color:var(--hc-teal);color:var(--hc-teal);background:#f7fffc}
+#hc-root .hc-btn.primary:hover{color:white;background:#094e42}
+.hc-count{border-radius:5px;background:#e5eef1;color:var(--hc-ink);padding:1px 5px;font-size:12px}
+.hc-tail{font-size:12.5px;color:var(--quiet);margin-top:19px;text-align:center}
+.hc-hero,.hc-bot{margin-bottom:18px}
+.hc-days{gap:6px;flex-wrap:nowrap}
+#hc-root .hc-days .hc-btn{padding:8px 9px}
+#hc-root .hc-days select{font-size:17px;letter-spacing:-.2px;font-weight:650;padding:6px 10px}
+.hc-by{margin:7px 0 0 2px}
+.hc-sub{color:var(--quiet);font-size:13.5px}
+.hc-agenda select,.hc-days select,#hc-filter,.hc-search,.hc-settings input,.hc-settings textarea{background:#fff;border-radius:6px;color:var(--hc-ink);padding:8px 11px;border:1px solid #c8d6de;max-width:100%;min-height:39px;font:inherit}
+.hc-agenda select{width:100%;font-size:14px}
+.hc-layout{display:grid;grid-template-columns:minmax(270px,29%) minmax(0,1fr);gap:22px;align-items:start}
+.hc-agenda,.hc-stack,.hc-cases{display:grid;gap:14px}
+.hc-agenda{gap:11px}
+.hc-cases{gap:10px}
+.hc-panel,.hc-sheet{background:#fff;border:1px solid var(--hc-line);border-radius:6px;padding:22px;box-shadow:0 2px 5px #173c4405}
+.hc-sheet{max-width:990px;margin:0 auto}
+.hc-case{position:relative;display:flex;background:white;border:1px solid var(--hc-line);border-radius:6px;overflow:hidden}
+.hc-case.current,.hc-case:hover{border-color:var(--hc-teal)}
+.hc-case.current{background:#f7fffc;box-shadow:inset 4px 0 var(--hc-teal)}
+.hc-casebtn{flex:1;display:grid;gap:4px;border:0;text-align:left;background:none;padding:13px 9px 13px 15px}
+.hc-casebtn strong{font-size:17px;letter-spacing:-.2px;font-weight:650}
+#hc-root .hc-casebtn small{letter-spacing:.1px;font-size:12px;color:#1e5a9f}
+#hc-root .g1 .hc-casebtn small{color:#895705}
+#hc-root .g2 .hc-casebtn small{color:#6c4f99}
+.hc-position{align-content:center;justify-content:center;flex-direction:column;gap:3px;width:32px}
+.hc-tag{display:inline-flex;align-items:center;line-height:1.33;font-size:12.5px;padding:4px 7px;background:#eef2f6;color:#405967;font-weight:600;border-radius:5px;max-width:100%}
+.hc-tag.ok,.hc-tag.hc-code{background:var(--mint);color:var(--hc-teal)}
+.hc-tag.wait,.hc-warn{background:#fff2d9;color:#825109}
+.hc-warn{padding:10px 14px;border-radius:6px;margin:0 0 10px}
+.hc-tag.again{background:#e9efff;color:#345694}
+.hc-topic{display:grid;gap:4px;text-align:left;color:#324a7a;background:#eaf0fb;padding:13px 15px;border:1px solid #d0dcf3;border-radius:6px}
+.hc-topic span{font-size:13px}
+.hc-topic:hover{border-color:#738ac6}
+.hc-detail>.hc-row h2{margin:0 0 3px}
+.hc-question{background:#e7f5f0;border-radius:6px;padding:16px 18px}
+.hc-question small,.hc-talk small{display:block;color:#0a6453;margin-bottom:7px}
+#hc-root .hc-question h2{font-size:20px;line-height:1.4;color:#133e3c;letter-spacing:-.25px}
+.hc-two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.hc-item>span{display:block;color:var(--quiet);font-size:13px;font-weight:600;margin-bottom:3px}
+.hc-item>div,.hc-lab>div,.hc-question h2{white-space:pre-line}
+.hc-previous{padding-bottom:14px;border-bottom:1px solid var(--hc-line)}
+.hc-item.new>span{color:var(--hc-teal)}
+.hc-labs{border-block:1px solid var(--hc-line)}
+.hc-lab{display:grid;grid-template-columns:25% 1fr;padding:8px 0;gap:12px}
+.hc-lab b{font-size:.94em;font-weight:600;color:#405b68}
+.hc-lab+.hc-lab{border-top:1px solid #e8eef2}
+.hc-bottom{border-top:1px solid var(--hc-line);padding-top:13px}
+.hc-result{background:#f6fafc;border:1px solid var(--hc-line);padding:15px;border-radius:6px;gap:8px}
+.hc-empty{padding:64px 16px;display:grid;justify-items:center;gap:18px;text-align:center}
+.hc-search{width:min(445px,100%)}
+.hc-listrow{display:grid;gap:12px;grid-template-columns:1fr 1fr minmax(100px,15%) 24px;width:100%;align-items:center;text-align:left;background:none;border:none;border-top:1px solid var(--hc-line);padding:13px 8px}
+.hc-listrow:hover{background:var(--mint)}
+.hc-listrow>span>span,.hc-task .hc-sub{display:block;color:var(--quiet);font-size:13px;margin-top:3px}
+.hc-listrow .hc-tag{justify-self:start}
+.hc-settings label{display:grid;gap:6px;font-weight:600}
+.hc-settings input,.hc-settings textarea{width:100%;font-weight:400}
+.hc-task{padding:13px 0}
+.hc-task+.hc-task{border-top:1px solid var(--hc-line)}
+.hc-task label{flex-wrap:nowrap;cursor:pointer}
+.hc-task input{width:20px;height:20px;flex:none;accent-color:var(--hc-teal)}
+.hc-task input:checked+span strong{text-decoration:line-through;color:var(--quiet)}
+#hc-root .hc-project,#hc-root.hc-project{background:white;color:var(--hc-ink);min-height:100vh;font-size:clamp(18px,1.45vw,32px);padding:2vh 5vw}
+.hc-slidehead{color:#13594e;padding:1.1vh 0;border-bottom:2px solid #125f52;margin-bottom:2.5vh}
+.hc-slidebody{gap:1.8vh}
+#hc-root .hc-project h1,#hc-root.hc-project h1{font-size:1.65em}
+#hc-root .hc-slidebody .hc-question h2{font-size:1.22em}
+#hc-root .hc-slidebody small,#hc-root .hc-project small,#hc-root.hc-project small,.hc-slidebody .hc-item span{font-size:.82em}
+.hc-talk{margin:10vh auto 6vh;max-width:1040px;gap:24px}
+.hc-slidefoot{padding:12px 0;background:#fff;border-top:1px solid var(--hc-line);margin-top:2vh}
+@media(max-width:980px){
+  .hc-wrap{width:95%}.hc-pad{padding-top:15px}.hc-panel,.hc-sheet{padding:16px}.hc-layout{gap:14px}
+  #hc-root .hc-btn{padding:8px 11px}.hc-two{gap:12px}.hc-tabs{gap:4px}
+}
+@media(max-width:760px){
+  #hc-root{font-size:14px}.hc-layout{grid-template-columns:1fr}.hc-stack{gap:12px}
+  .hc-wrap{width:calc(100% - 24px)}.hc-row{gap:7px}.hc-tabs{width:100%;justify-content:space-between}
+  .hc-nav>.hc-row{gap:12px;padding:11px 0}.hc-bot,.hc-hero{margin-bottom:13px}
+  .hc-agenda{gap:8px;grid-template-columns:1fr 46%;align-items:center}
+  .hc-agenda>.hc-row{display:grid;gap:1px}.hc-cases,.hc-topic{grid-column:1/-1}
+  .hc-cases{gap:6px}.hc-casebtn{padding:9px 12px;gap:4px;grid-template-columns:1fr auto;align-items:center}
+  .hc-casebtn .hc-row{display:contents}.hc-casebtn .hc-tag{justify-self:end;grid-row:1;grid-column:2}
+  .hc-casebtn strong{font-size:15px}.hc-casebtn .hc-sub{display:none}
+  .hc-topic{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;padding:9px 12px}
+  .hc-topic span{display:none}.hc-position{flex-direction:row;width:auto;padding-right:5px}.hc-days{width:100%}
+  .hc-hero>div{width:100%;justify-content:space-between}.hc-days select{flex:1}
+  .hc-listrow{grid-template-columns:1fr auto;gap:5px;padding:10px 0}.hc-listrow svg{display:none}
+  .hc-listrow>span:nth-child(2){grid-row:2;grid-column:1/-1}.hc-listrow>span>span{display:inline;margin-left:5px}
+  .hc-stripe{padding:5px 12px;gap:3px 8px}.hc-stripe span{order:3;width:100%}
+  #hc-root .hc-btn{min-height:40px}#hc-root .hc-tabs .hc-btn{flex:1 auto;min-height:38px;font-size:13px;padding:7px 4px;gap:4px}
+  #hc-root .hc-btn.tiny{padding:6px;min-height:37px}
+  #hc-root .hc-hero .hc-btn{font-size:13px}
+  #hc-root .hc-days select{font-size:15px}
+  #hc-root .hc-question h2{font-size:18px}.hc-question{padding:13px}
+  .hc-detail{scroll-margin-top:8px}
+}
+@media(max-width:540px){
+  .hc-panel,.hc-sheet{padding:13px}.hc-two{grid-template-columns:1fr}
+  .hc-tabs svg,.hc-hero .hc-row svg{display:none}
+  #hc-root h1{font-size:19px}#hc-root h2{font-size:20px}
+  #hc-root .hc-tabs{gap:2px}#hc-root .hc-tabs .hc-btn{font-size:12.5px}
+  .hc-lab{grid-template-columns:30% 1fr;gap:7px}.hc-by{font-size:12px}
+  .hc-agenda select{font-size:13px}
+  #hc-root .hc-btn{padding:8px}
+  #hc-root .hc-days select{font-size:14px;padding:7px 4px}
+}
+@media(max-width:380px){.hc-position{flex-direction:column}.hc-nav .hc-tabs{display:grid;grid-template-columns:1fr 1fr}.hc-stripe span{font-size:11px}}
+@media print{body.hc-active #hc-root .hc-slidefoot{display:none}}
+
+.hc-plan{grid-column:1/-1;font-size:13.5px;background:white;border:1px solid var(--hc-line);padding:10px 13px;border-radius:6px}
+.hc-plan summary{cursor:pointer;font-weight:600;color:var(--hc-teal)}
+.hc-plan summary svg{margin-right:5px}
+.hc-plan>div{margin:7px 0}
+.hc-plan>div>span{font-variant-numeric:tabular-nums;margin-right:10px;color:var(--quiet)}
+.hc-plan>p{font-size:13px;color:var(--quiet);border-top:1px solid var(--hc-line);padding-top:7px}
+
+#hc-root[aria-busy=true]{cursor:progress;opacity:.76}
+#hc-root .hc-settings select{padding:9px 10px;font:inherit;font-weight:400;border-radius:6px;border:1px solid var(--hc-line);background:#fff;max-width:100%}
+body.hc-active #updBar,body.hc-active #hoa,body.hc-active #leLights{display:none!important}
+#hc-root .hc-settings option{white-space:normal}
+#hc-root .hc-settings input,#hc-root .hc-settings textarea,#hc-root .hc-settings select{color:var(--hc-ink)}
+
+#hc-root .hcf {
+  display: grid;
+  gap: 12px;
+  margin: 0 auto;
+  max-width: 1120px;
+  min-width: 0;
+  font: 14px/1.45 "Segoe UI", Arial, sans-serif;
+  color: var(--hc-ink);
+  overflow-wrap: anywhere;
+  --hcf-muted: #536b78;
+}
+#hc-root .hcf * { box-sizing: border-box; min-width: 0; }
+#hc-root .hcf [hidden] { display: none !important; }
+#hc-root .hcf :is(h2,h3,p) { margin: 0; line-height: 1.4; }
+#hc-root .hcf h2 { font-size: 20px; }
+#hc-root .hcf h3 { font-size: 16px; }
+#hc-root .hcf p { color: var(--hcf-muted); font-size: 13px; margin-top: 4px; white-space: pre-line; }
+#hc-root .hcf .hcf-intro {
+  display: flex; justify-content: space-between; align-items: baseline;
+  flex-wrap: wrap; gap: 6px 14px;
+}
+#hc-root .hcf .hcf-intro span { color: var(--hcf-muted); margin-left: 4px; }
+#hc-root .hcf .hcf-identity {
+  display: grid; gap: 7px; padding: 12px 16px; background: #eff9f6;
+  border-left: 4px solid var(--hc-teal); border-radius: 6px;
+}
+#hc-root .hcf .hcf-identifiers { display: flex; flex-wrap: wrap; gap: 5px 22px; }
+#hc-root .hcf .hcf-identifiers strong { color: var(--hc-teal); }
+#hc-root .hcf .hcf-caution { color: #754b00; font-weight: 600; }
+#hc-root .hcf label.hcf-check { display: flex; align-items: center; gap: 9px; cursor: pointer; }
+#hc-root .hcf .hcf-check input[type=checkbox] {
+  min-height: 18px; height: 18px; width: 18px; accent-color: var(--hc-teal); flex: none;
+}
+#hc-root .hcf[aria-busy=true] :is(button,input,textarea,select):disabled {
+  cursor: progress; opacity: .66;
+}
+#hc-root .hcf :is(.hcf-slots,.hcf-pane,.hcf-actions,.hcf-return) {
+  display: grid; padding: 16px; gap: 14px;
+  border: 1px solid var(--hc-line); border-radius: 6px; background: #fff;
+  align-content: start;
+}
+#hc-root .hcf .hcf-slots { grid-template-columns: repeat(3,minmax(0,1fr)); }
+#hc-root .hcf .hcf-slots small {
+  color: var(--hc-teal); font-size: 13px; text-transform: capitalize; margin-left: 4px;
+}
+#hc-root .hcf :is(.hcf-columns,.hcf-return) {
+  display: grid; gap: 12px; grid-template-columns: 1.05fr 1fr;
+}
+#hc-root .hcf .hcf-return { background: #eef8fb; border-left: 3px solid #36768a; }
+#hc-root .hcf label {
+  display: grid; gap: 5px; align-content: start;
+  color: var(--hc-ink); font: inherit; font-weight: 600; margin: 0;
+}
+#hc-root .hcf :is(input,textarea,select,button) {
+  font: inherit; font-size: 14px; font-weight: 400; color: var(--hc-ink);
+  padding: 7px 10px; border: 1px solid #b7c9d1; border-radius: 6px;
+  background-color: white; width: 100%; min-height: 38px; margin: 0;
+}
+#hc-root .hcf :is(input,textarea)::placeholder { color: #667c87; }
+#hc-root .hcf textarea { display: block; resize: vertical; min-height: 58px; }
+#hc-root .hcf input[type=date] { max-width: 100%; }
+#hc-root .hcf :is(input,textarea,select,button):focus-visible {
+  outline: 2px solid var(--hc-teal); outline-offset: 1px;
+}
+#hc-root .hcf button {
+  width: auto; font-weight: 600; padding-inline: 14px;
+  cursor: pointer; color: var(--hc-teal); line-height: 1.3; white-space: normal;
+}
+#hc-root .hcf button:hover { background: #eef8f5; border-color: var(--hc-teal); }
+#hc-root .hcf .hcf-choices { display: flex; flex-wrap: wrap; gap: 6px; margin: 7px 0; }
+#hc-root .hcf .hcf-choices button {
+  padding: 5px 9px; font-size: 13px; min-height: 32px; border-color: var(--hc-line);
+}
+#hc-root .hcf .hcf-choices button[aria-pressed=true] { border-color: var(--hc-teal); background: #dff3ed; }
+#hc-root .hcf .hcf-question { color: var(--hc-teal); font-size: 15px; }
+#hc-root .hcf .hcf-question textarea { border-color: #79aa9f; background: #f6fcfa; }
+#hc-root .hcf [data-details] { display: grid; gap: 11px; }
+#hc-root .hcf .hcf-row { display: grid; gap: 5px; }
+#hc-root .hcf .hcf-rowtop { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
+#hc-root .hcf .hcf-rowtop strong { font-weight: 600; }
+#hc-root .hcf .hcf-rowtop select {
+  width: auto; flex: 0 0 auto; padding: 4px 6px; font-size: 13px; min-height: 32px;
+}
+#hc-root .hcf .hcf-rowtop [data-remove] { padding: 0 9px; font-size: 18px; }
+#hc-root .hcf .hcf-pending select { background: #fff9e6; border-color: #dabc79; color: #754b00; }
+#hc-root .hcf [data-when] {
+  display: flex; align-items: center; gap: 10px; justify-content: end;
+  color: #754b00; font-size: 13px; flex-wrap: wrap;
+}
+#hc-root .hcf [data-due] { width: auto; }
+#hc-root .hcf .hcf-add { justify-self: start; }
+#hc-root .hcf .hcf-actions {
+  display: flex; align-items: center; justify-content: end; flex-wrap: wrap;
+  gap: 8px; padding: 11px 16px; position: sticky; bottom: 0; z-index: 2;
+  box-shadow: 0 -4px 12px #162d3908;
+}
+#hc-root .hcf [data-status] { margin-right: auto; color: #754b00; font-weight: 600; font-size: 13px; }
+#hc-root .hcf [data-cancel] { color: var(--hcf-muted); border-color: transparent; }
+#hc-root .hcf .hcf-send { background: var(--hc-teal); color: #fff; border-color: var(--hc-teal); }
+#hc-root .hcf .hcf-send:hover { background: #084d40; }
+#hc-root .hcf :is(input,textarea,select) { scroll-margin-block: 85px 110px; }
+@media (max-width: 780px) {
+  #hc-root .hcf :is(.hcf-columns,.hcf-return,.hcf-slots) { grid-template-columns: 1fr; }
+  #hc-root .hcf :is(.hcf-pane,.hcf-return,.hcf-slots) { padding: 12px; gap: 12px; }
+  #hc-root .hcf :is(input,select,textarea), #hc-root .hcf .hcf-rowtop select { font-size: 16px; }
+  #hc-root .hcf .hcf-rowtop { flex-wrap: wrap; }
+  #hc-root .hcf .hcf-rowtop input { flex: 1 0 115px; }
+  #hc-root .hcf .hcf-actions { padding: 8px; gap: 4px; }
+  #hc-root .hcf .hcf-actions button { padding: 8px; }
+  #hc-root .hcf [data-status]:not(:empty) { flex-basis: 100%; }
+}
+
+#hc-root .hcn {
+  --note-stroke: var(--hc-line, #d7e2e7);
+  --note-color: var(--hc-teal, #0e6655);
+  color: var(--hc-ink, #162d39);
+  font: 14px/1.45 "Segoe UI", sans-serif;
+  max-width: 900px;
+  margin: 0 auto;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+#hc-root .hcn * { box-sizing: border-box; min-width: 0; }
+#hc-root .hcn [hidden] { display: none !important; }
+#hc-root .hcn .hcn-context {
+  padding: 12px 16px;
+  background: #e9f6f1;
+  color: var(--note-color);
+  border-radius: 6px;
+  border-left: 4px solid;
+  margin-bottom: 14px;
+}
+#hc-root .hcn .hcn-context strong { display: block; font-size: 16px; margin-top: 3px; white-space: pre-wrap; }
+#hc-root .hcn summary { margin-top: 6px; cursor: pointer; }
+#hc-root .hcn p { margin: 6px 0 0; color: #506573; white-space: pre-wrap; }
+#hc-root .hcn form, #hc-root .hcn .hcn-preview {
+  background: white;
+  padding: clamp(12px, 2vw, 20px);
+  border: 1px solid var(--note-stroke);
+  border-radius: 6px;
+}
+#hc-root .hcn form, #hc-root .hcn .hcn-discussed, #hc-root .hcn .hcn-work,
+#hc-root .hcn .hcn-tasks { display: grid; gap: 12px; }
+#hc-root .hcn .hcn-tasks:empty { display: none; }
+#hc-root .hcn label, #hc-root .hcn legend { display: block; font: inherit; font-weight: 600; margin: 0; padding: 0; }
+#hc-root .hcn h3 { color: var(--note-color); font-size: 16px; margin: 0; }
+#hc-root .hcn :is(input:not([type=checkbox],[type=radio]), textarea) {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  border: 1px solid #b7cbd0;
+  background: #fff;
+  border-radius: 6px;
+  padding: 8px 10px;
+  color: inherit;
+  font: 400 14px/1.45 "Segoe UI", sans-serif;
+  min-height: 39px;
+}
+#hc-root .hcn textarea { resize: vertical; }
+#hc-root .hcn :is(input,textarea,button,summary):focus-visible { outline: 2px solid var(--note-color); outline-offset: 2px; }
+#hc-root .hcn input:is([type=checkbox],[type=radio]) {
+  width: 17px; height: 17px; margin: 0; flex: none; accent-color: var(--note-color);
+}
+#hc-root .hcn button, #hc-root .hcn .hcn-select label {
+  padding: 8px 12px;
+  min-height: 40px;
+  font: inherit;
+  font-weight: 600;
+  border: 1px solid var(--note-stroke);
+  border-radius: 6px;
+  background: white;
+  color: var(--note-color);
+  cursor: pointer;
+}
+#hc-root .hcn .hcn-select { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; grid-template-columns: repeat(3, 1fr); }
+#hc-root .hcn legend { margin-bottom: 6px; }
+#hc-root .hcn .hcn-select label, #hc-root .hcn .hcn-check { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+#hc-root .hcn .hcn-select label:has(:checked), #hc-root .hcn button:hover:not(:disabled) { background: #ebf7f3; border-color: var(--note-color); }
+#hc-root .hcn .hcn-pair { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
+#hc-root .hcn .hcn-follow, #hc-root .hcn .hcn-actions, #hc-root .hcn .hcn-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#hc-root .hcn .hcn-follow { gap: 18px; }
+#hc-root .hcn .hcn-defer .hcn-actions { margin-top: 6px; }
+#hc-root .hcn .hcn-actions button { font-size: 13px; min-height: 34px; padding: 5px 10px; }
+#hc-root .hcn .hcn-task {
+  display: grid;
+  grid-template-columns: 2fr 1.25fr minmax(154px, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+  padding: 10px;
+  background: #f3f7f9;
+  border-radius: 6px;
+}
+#hc-root .hcn .hcn-task button { color: #9a392c; }
+#hc-root .hcn .hcn-bar { border-top: 1px solid var(--note-stroke); padding-top: 14px; margin-top: 8px; }
+#hc-root .hcn .hcn-bar button:first-child { margin-right: auto; }
+#hc-root .hcn button.hcn-primary { color: white; background: var(--note-color); border-color: var(--note-color); }
+#hc-root .hcn button.hcn-primary:hover:not(:disabled) { background: #075446; }
+#hc-root .hcn button:disabled { cursor: default; opacity: .55; }
+#hc-root .hcn .hcn-message { color: #754b00; font-size: 13px; font-weight: 600; margin-top: 6px; }
+#hc-root .hcn[aria-busy=true] :disabled { cursor: progress; }
+#hc-root .hcn dl { display: grid; grid-template-columns: 170px 1fr; margin: 12px 0 16px; }
+#hc-root .hcn dt, #hc-root .hcn dd { padding: 8px 0; border-bottom: 1px solid var(--note-stroke); margin: 0; white-space: pre-wrap; }
+#hc-root .hcn dt { font-weight: 600; }
+@container (max-width: 650px) {
+  #hc-root .hcn .hcn-task { grid-template-columns: 1fr 1fr; }
+  #hc-root .hcn .hcn-task button { justify-self: end; }
+  #hc-root .hcn .hcn-select { grid-template-columns: 1fr; gap: 6px; }
+}
+@container (max-width: 480px) {
+  #hc-root .hcn .hcn-pair, #hc-root .hcn .hcn-task, #hc-root .hcn dl { grid-template-columns: 1fr; gap: 6px; }
+  #hc-root .hcn dt { padding-bottom: 0; border: 0; }
+  #hc-root .hcn dd { padding-top: 0; }
+  #hc-root .hcn .hcn-bar button { flex: 1 1 auto; padding: 8px; }
+  #hc-root .hcn :is(input:not([type=checkbox],[type=radio]), textarea) { font-size: 16px; }
+}
+</style>
+<script>
+(function(){
+'use strict';
+/* Phiếu đăng ký. Dữ liệu chỉ được chuyển cho ứng dụng qua save(). */
+(function () {
+  'use strict';
+
+  const templates = {
+    'Tiêu hóa': [
+      ['Vị trí tổn thương', 'Cơ quan, đoạn, mốc giải phẫu'],
+      ['Nội soi', 'Ngày soi, vị trí, mô tả chính', true],
+      ['Giải phẫu bệnh', 'Vị trí lấy mẫu và kết quả', true],
+      ['CT / MRI', 'Ngày chụp, phát hiện chính', true]
+    ],
+    'Gan mật': [
+      ['Vị trí tổn thương', 'Phân thùy gan, đường mật…'],
+      ['Bệnh gan nền', 'Tiền sử và tình trạng hiện tại'],
+      ['CT / MRI', 'Số lượng, kích thước, vị trí', true],
+      ['Phim gốc', 'Nơi chụp và ngày chụp', true],
+      ['Xét nghiệm', 'Kết quả liên quan và ngày làm', true]
+    ],
+    'U tuyến giáp': [
+      ['Nhân cần bàn', 'Bên, vị trí, kích thước'],
+      ['Siêu âm tuyến giáp', 'Đặc điểm nhân và phân loại trên phiếu', true],
+      ['Tế bào học', 'Vị trí lấy mẫu và kết quả', true],
+      ['Hạch cổ', 'Vị trí và mô tả trên siêu âm', true]
+    ]
+  };
+  const groups = Object.keys(templates);
+  const states = ['Đã có', 'Đang chờ', 'Chưa có', 'Không áp dụng'];
+  const reasons = ['Đối chiếu kết quả', 'Đọc lại phim', 'Xác định giai đoạn', 'Hướng điều trị', 'Trước mổ', 'Sau mổ', 'Ý kiến chuyên khoa', 'Hội chẩn lại'];
+  const extra = {
+    'Tiêu hóa': ['CEA', 'MRI vùng chậu', 'Giai đoạn', 'Điều trị trước đó'],
+    'Gan mật': ['Số lượng và kích thước u', 'Chức năng gan', 'AFP', 'Mạch máu', 'Tổn thương ngoài gan'],
+    'U tuyến giáp': ['TI-RADS và hệ thống sử dụng', 'Bethesda', 'Chức năng tuyến giáp', 'Phẫu thuật trước đó', 'Giải phẫu bệnh']
+  };
+  const pending = status => status === 'Đang chờ' || status === 'Chưa có';
+  const escape = value => String(value ?? '').replace(/[&<>"']/g, c =>
+    ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+  const options = (values, active) => values.map(value =>
+    `<option value="${escape(value)}"${active === value ? ' selected' : ''}>${escape(value)}</option>`).join('');
+
+  function mount(el, initial, {save, cancel, minDay = '', doctors = [], live = false, sameName = false}) {
+    const p = initial.patient || {};
+    const again = !!(initial.previousId || initial.previousText);
+    const editing = initial.status === 'ready' || initial.status === 'waiting';
+    let group = groups.includes(initial.group) ? initial.group : groups[0];
+    const doctor = initial.doctor || p.doctor || '';
+    const roster = [...new Set([doctor, ...doctors].filter(Boolean))];
+    const hisCode = String(p.hisCode ?? '').trim();
+    const admittedAt = String(p.admittedAt ?? '').replace(/^(\d{4})-(\d{2})-(\d{2}).*$/, '$3/$2/$1');
+    const identity = [live ? '' : hisCode, p.gender === 'M' ? 'Nam' : p.gender === 'F' ? 'Nữ' : '', p.yob,
+      p.room && 'P. ' + p.room, p.bed && 'Giường ' + p.bed].filter(Boolean).join(' · ');
+    const cache = new Map([[group, {disease: initial.disease ?? p.dx ?? '', details: initial.details || []}]]);
+    let changed = false, saving = false;
+
+    el.innerHTML = `<form class="hcf" autocomplete="off" novalidate>
+      <div class="hcf-intro">
+        <h2>${again ? 'Hội chẩn lại' : editing ? 'Cập nhật phiếu hội chẩn' : 'Đăng ký hội chẩn'}</h2>
+        <div><strong>${escape(p.name)}</strong> <span>${escape(identity)}</span></div>
+      </div>
+      ${live ? `<div class="hcf-identity">
+        <div class="hcf-identifiers">
+          <strong>${hisCode ? 'Mã BN ' + escape(hisCode) : 'Chưa có mã BN'}</strong>
+          <span>Vào khoa ${escape(admittedAt || 'chưa rõ ngày')}</span>
+          <span>Mã đợt nội bộ ${escape(p.id ?? 'chưa có')}</span>
+        </div>
+        ${!hisCode || sameName ? `<div class="hcf-caution">${sameName ? 'Có người bệnh trùng tên. ' : ''}${!hisCode ? 'Thiếu mã BN. ' : ''}Kiểm tra họ tên, năm sinh và ngày vào khoa trong hồ sơ gốc trước khi lưu.</div>` : ''}
+        <label class="hcf-check"><input name="identityConfirmed" type="checkbox" required>
+          Tôi đã đối chiếu ${hisCode ? 'mã BN, ' : ''}họ tên, năm sinh và xác nhận đúng đợt điều trị.</label>
+        <p>Không ghi họ tên, mã BN, số điện thoại hoặc địa chỉ vào phần bệnh lý và nội dung trình chiếu.</p>
+      </div>` : ''}
+      <div class="hcf-slots">
+        <label><span>Buổi hội chẩn <small data-day></small></span>
+          <input name="day" type="date" value="${escape(initial.day)}" min="${escape(minDay)}" required>
+        </label>
+        <label>BS trình ca
+          <input name="doctor" type="text" list="hcf-doctors" value="${escape(doctor)}" placeholder="Chọn hoặc nhập họ tên" required>
+          <datalist id="hcf-doctors">${options(roster)}</datalist>
+        </label>
+        <label>Nhóm bệnh<select name="group">${options(groups, group)}</select></label>
+      </div>
+      ${again ? `<div class="hcf-return">
+        <div><strong>Lần hội chẩn trước</strong><p>${escape(initial.previousText || 'Chưa ghi kết luận.')}</p></div>
+        <label>Thông tin mới từ lần trước<textarea name="update" rows="2" placeholder="Kết quả mới hoặc vấn đề còn vướng">${escape(initial.update)}</textarea></label>
+      </div>` : ''}
+      <div class="hcf-columns">
+        <div class="hcf-pane">
+          <label>Bệnh lý cần hội chẩn<input type="text" name="disease" placeholder="Chẩn đoán hoặc vấn đề đang nghi ngờ" required></label>
+          <div>
+            <label for="hcf-reason">Lý do hội chẩn</label>
+            <div class="hcf-choices">${reasons.map((reason, i) => `<button type="button" data-reason="${i}">${reason}</button>`).join('')}</div>
+            <input id="hcf-reason" type="text" name="reason" value="${escape(initial.reason)}" placeholder="Chọn ở trên hoặc tự nhập lý do">
+          </div>
+          <label class="hcf-question">Khoa cần thống nhất điều gì?
+            <textarea name="question" rows="3" placeholder="Ghi câu hỏi cụ thể để các bác sĩ chuẩn bị trước buổi họp." required>${escape(initial.question)}</textarea>
+          </label>
+          <label>Tóm tắt bệnh sử và điều trị
+            <textarea name="summary" rows="3" placeholder="Diễn tiến chính, can thiệp đã thực hiện, tình trạng hiện tại…">${escape(initial.summary)}</textarea>
+          </label>
+          <label>Nguyện vọng của người bệnh
+            <textarea name="wish" rows="2" placeholder="Mong muốn hoặc hoàn cảnh cần lưu ý, nếu có">${escape(initial.wish)}</textarea>
+          </label>
+        </div>
+        <div class="hcf-pane">
+          <div><h3>Thông tin <span data-specialty></span></h3>
+            <p>Chỉ điền mục liên quan. Có thể gửi ca đang chờ kết quả.</p></div>
+          <div data-details></div>
+          <div class="hcf-choices" data-optional></div>
+          <button type="button" class="hcf-add">+ Thêm kết quả khác</button>
+        </div>
+      </div>
+      <div class="hcf-actions">
+        <div role="status" data-status></div>
+        <button type="button" data-cancel>Hủy</button>
+        ${editing ? '' : '<button type="button" data-draft>Lưu nháp</button>'}
+        <button type="submit" class="hcf-send">${editing ? 'Lưu thay đổi' : 'Gửi đăng ký'}</button>
+      </div>
+    </form>`;
+    const form = el.querySelector('.hcf');
+    const field = name => form.elements.namedItem(name);
+    const list = form.querySelector('[data-details]');
+    const notice = form.querySelector('[data-status]');
+    const byReason = [...form.querySelectorAll('[data-reason]')];
+    function reasonState() {
+      byReason.forEach((button, i) => button.setAttribute('aria-pressed', String(field('reason').value.trim() === reasons[i])));
+    }
+    function showDay() {
+      const d = field('day').value;
+      form.querySelector('[data-day]').textContent = d ? new Date(d + 'T12:00:00').toLocaleDateString('vi-VN', {weekday: 'long',day:'2-digit',month:'2-digit'}) : '';
+    }
+    function addRow(detail, template) {
+      const custom = !template;
+      const [label, hint, hasState] = template || [detail.label || '', 'Ghi tóm tắt kết quả', true];
+      const row = document.createElement('div');
+      row.className = 'hcf-row';
+      const name = label || 'kết quả khác';
+      row.innerHTML = `<div class="hcf-rowtop">
+        ${custom ? `<input type="text" data-key aria-label="Tên kết quả" placeholder="Tên kết quả" value="${escape(label)}">`
+          : `<strong data-fixed>${escape(label)}</strong>`}
+        ${hasState || detail.status ? `<select data-state aria-label="Tình trạng ${escape(name)}">
+          <option value="">Tình trạng</option>${options(states, detail.status)}</select>` : ''}
+        ${custom ? '<button type="button" data-remove aria-label="Bỏ kết quả này">×</button>' : ''}
+      </div>
+      <textarea rows="2" data-value aria-label="${escape(name)}" placeholder="${escape(hint)}">${escape(detail.value)}</textarea>
+      <label data-when hidden>Dự kiến có<input type="date" data-due value="${escape(detail.due)}"></label>`;
+      list.appendChild(row);
+      const status = row.querySelector('[data-state]');
+      const date = row.querySelector('[data-when]');
+      const updateRow = () => {
+        date.hidden = !pending(status?.value);
+        row.classList.toggle('hcf-pending', !date.hidden);
+      };
+      status?.addEventListener('change', updateRow);
+      row.querySelector('[data-remove]')?.addEventListener('click', () => {
+        row.remove();
+        changed = true;
+        refresh();
+      });
+      updateRow();
+      return row;
+    }
+    function showDetails() {
+      const data = cache.get(group) || {disease: p.dx || '', details: []};
+      field('disease').value = data.disease;
+      form.querySelector('[data-specialty]').textContent = group;
+      list.replaceChildren();
+      const rest = [...data.details];
+      for (const template of templates[group]) {
+        const i = rest.findIndex(item => item.label === template[0]);
+        addRow(i < 0 ? {} : rest.splice(i, 1)[0], template);
+      }
+      rest.forEach(item => addRow(item));
+      const quick = form.querySelector('[data-optional]');
+      quick.replaceChildren();
+      extra[group].forEach(label => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = '+ ' + label;
+        button.onclick = () => {
+          const idx = readDetails().findIndex(item => item.label === label);
+          const row = idx < 0 ? addRow({label}) : list.children[idx];
+          row.querySelector('[data-value]').focus();
+          changed = true;
+        };
+        quick.appendChild(button);
+      });
+    }
+    function readDetails() {
+      return [...list.children].map(row => {
+        const label = row.querySelector('[data-fixed]')?.textContent ?? row.querySelector('[data-key]').value.trim();
+        const value = row.querySelector('[data-value]').value.trim();
+        const status = row.querySelector('[data-state]')?.value || '';
+        const due = pending(status) ? row.querySelector('[data-due]').value : '';
+        return {label, value, status, due};
+      });
+    }
+    function refresh() {
+      const count = readDetails().filter(x => pending(x.status)).length;
+      notice.textContent = count ? `${count} mục chưa có kết quả · Gửi với trạng thái chờ` : '';
+    }
+    function validate(control, message) {
+      control.setCustomValidity(message);
+      if (message) {
+        control.reportValidity();
+        return false;
+      }
+      return true;
+    }
+    async function submit(draft) {
+      if (saving) return;
+      if (live && !validate(field('identityConfirmed'), field('identityConfirmed').checked ? '' :
+        'Đối chiếu và xác nhận đúng người bệnh, đúng đợt điều trị trước khi lưu.')) return;
+      const data = {...initial, group};
+      for (const key of ['day', 'doctor', 'disease', 'reason', 'question', 'summary', 'wish', 'update']) {
+        if (field(key)) data[key] = field(key).value.trim();
+      }
+      if (!draft) {
+        if (!validate(field('day'), !data.day || data.day < minDay ? 'Chọn buổi hội chẩn từ hôm nay trở đi.' : '')) return;
+        if (!validate(field('doctor'), data.doctor ? '' : 'Nhập tên bác sĩ trình ca.')) return;
+        if (!validate(field('disease'), data.disease ? '' : 'Nhập bệnh lý cần hội chẩn.')) return;
+        if (!validate(field('question'), data.question ? '' : 'Ghi câu hỏi cần khoa thống nhất.')) return;
+      }
+      const details = readDetails();
+      for (const [i, detail] of details.entries()) {
+        const key = list.children[i].querySelector('[data-key]');
+        if (key && !validate(key, !detail.label && (detail.status || detail.value) ? 'Nhập tên kết quả.' : '')) return;
+      }
+      data.details = details.filter((detail, i) => detail.value || detail.status ||
+        (detail.label && list.children[i].querySelector('[data-key]')));
+      data.status = draft ? 'draft' : data.details.some(x => pending(x.status)) ? 'waiting' : 'ready';
+      const controls = form.querySelectorAll('button:enabled, input:enabled, select:enabled, textarea:enabled');
+      saving = true;
+      form.setAttribute('aria-busy', 'true');
+      controls.forEach(control => { control.disabled = true; });
+      notice.textContent = draft ? 'Đang lưu nháp…' : 'Đang lưu phiếu…';
+      let saved = false;
+      try {
+        saved = (await save(data)) === true;
+      } catch {
+        // Không hiển thị chi tiết lỗi có thể chứa thông tin người bệnh.
+      } finally {
+        controls.forEach(control => { control.disabled = false; });
+        form.removeAttribute('aria-busy');
+        saving = false;
+      }
+      if (saved) {
+        changed = false;
+        notice.textContent = draft ? 'Đã lưu nháp.' : 'Đã lưu phiếu.';
+      } else {
+        notice.textContent = 'Chưa xác nhận được việc lưu. Nội dung vẫn còn trên phiếu. Hãy kiểm tra trước khi thử lại.';
+      }
+    }
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      submit(false);
+    });
+    form.addEventListener('input', event => {
+      if (event.target.name !== 'identityConfirmed') changed = true;
+      event.target.setCustomValidity('');
+      if (event.target === field('day')) showDay();
+      if (event.target === field('reason')) reasonState();
+    });
+    form.addEventListener('change', event => {
+      if (event.target.name !== 'identityConfirmed') changed = true;
+      if (event.target === field('group')) {
+        cache.set(group, {disease: field('disease').value, details: readDetails()});
+        group = field('group').value;
+        showDetails();
+      }
+      refresh();
+    });
+    byReason.forEach((button, i) => button.addEventListener('click', () => {
+      field('reason').value = reasons[i];
+      changed = true;
+      reasonState();
+    }));
+    form.querySelector('.hcf-add').addEventListener('click', () => {
+      addRow({}).querySelector('[data-key]').focus();
+    });
+    form.querySelector('[data-cancel]').addEventListener('click', () => {
+      if (!saving && (!changed || window.confirm('Bỏ các thay đổi chưa lưu trên phiếu hội chẩn?'))) cancel();
+    });
+    form.querySelector('[data-draft]')?.addEventListener('click', () => submit(true));
+    showDetails();
+    showDay();
+    reasonState();
+    refresh();
+  }
+  window.HCForm = {mount};
+})();
+
+;
+// Phiếu ghi nhận nội bộ. Trang hội chẩn đảm nhiệm phần lưu dữ liệu.
+(function () {
+  'use strict';
+
+  const outcomes = {
+    agreed: 'Đã thống nhất',
+    review: 'Cần hội chẩn lại',
+    deferred: 'Chưa kịp bàn'
+  };
+  const escape = s => String(s ?? '').replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[ch]));
+  const date = s => s ? s.split('-').reverse().join('/') : '';
+  let counter = 0;
+
+  function mount(el, c, {
+    save, cancel, doctors = [], defaultNext = '', minDay = c.day,
+    live = false, canFinalize = false, chairName = ''
+  }) {
+    const old = c.note || {};
+    const person = c.patient || {};
+    const allowed = !live || canFinalize === true;
+    const chair = String((old.final && old.chair) || chairName || '').trim();
+    const instruction = chair
+      ? `Chỉ chủ trì ${chair} có thể xác nhận kết quả sau khi xem trước.`
+      : allowed ? 'Bạn là chủ trì. Hãy xem trước khi xác nhận kết quả.'
+        : 'Chưa chọn chủ trì. Hãy lưu nháp, sau đó chọn chủ trì trong “Thiết lập buổi họp”.';
+    let saving = false, finalized = !!old.final;
+    const listId = 'hcn-staff-' + ++counter;
+    const chosen = Object.prototype.hasOwnProperty.call(outcomes, old.outcome) ? old.outcome : 'agreed';
+    const title = [person.name, person.hisCode, date(c.day)].filter(Boolean).join(' · ');
+    const label = (name, caption, value, hint = '', rows = 0) => {
+      const attrs = `name="${name}" placeholder="${escape(hint)}"`;
+      const control = rows
+        ? `<textarea ${attrs} rows="${rows}">${escape(value)}</textarea>`
+        : `<input ${attrs} value="${escape(value)}">`;
+      return `<label>${caption}${control}</label>`;
+    };
+
+    el.innerHTML = `
+      <div class="hcn">
+        <div class="hcn-context">
+          <div>${escape(title)}</div>
+          <strong>${escape(c.question || c.disease || person.dx)}</strong>
+          ${c.summary ? `<details><summary>Tóm tắt lúc đăng ký</summary><p>${escape(c.summary)}</p></details>` : ''}
+          ${live && !old.final ? `<p>${escape(instruction)}</p>` : ''}
+        </div>
+        <form autocomplete="off" novalidate>
+          <fieldset class="hcn-select">
+            <legend>Kết quả phiên họp</legend>
+            ${Object.entries(outcomes).map(([key, text]) =>
+              `<label><input type="radio" name="outcome" value="${key}" ${key === chosen ? 'checked' : ''}>${text}</label>`
+            ).join('')}
+          </fieldset>
+          <div class="hcn-discussed">
+            <div class="hcn-pair">
+              ${label('dx', 'Chẩn đoán hội chẩn', old.dx, 'Ghi mức độ chắc chắn nếu cần')}
+              ${label('stage', 'Giai đoạn', old.stage, 'Nếu đã xác định')}
+            </div>
+            ${label('opinions', 'Ý kiến tham gia', old.opinions, 'Ý kiến chính, chuyên khoa và điểm còn khác biệt', 2)}
+            ${label('conclusion', '<span class="hcn-conclusion"></span>', old.conclusion, 'Trả lời câu hỏi của ca này', 2)}
+            ${label('plan', 'Hướng xử trí đề xuất', chosen === 'deferred' ? '' : old.plan, 'Bước tiếp theo và điều kiện cần xem xét', 2)}
+          </div>
+          <div class="hcn-defer" hidden>
+            ${label('reason', 'Lý do chuyển phiên', chosen === 'deferred' ? old.plan : '', 'Ví dụ, phiên họp hết giờ', 2)}
+            <div class="hcn-actions">
+              <button type="button" data-reason>Hết giờ</button>
+              <button type="button" data-reason>Thiếu tài liệu</button>
+              <button type="button" data-reason>Vắng bác sĩ trình ca</button>
+            </div>
+          </div>
+          <div class="hcn-follow">
+            <label class="hcn-check"><input type="checkbox" name="again" ${old.nextDay ? 'checked' : ''}>Hẹn hội chẩn lại</label>
+            <label class="hcn-next">Ngày dự kiến
+              <input type="date" name="nextDay" min="${escape(minDay)}" value="${escape(old.nextDay || defaultNext)}">
+            </label>
+          </div>
+          <div class="hcn-work">
+            <h3>Việc sau hội chẩn</h3>
+            <datalist id="${listId}">${[...new Set([...doctors, c.doctor])].filter(Boolean)
+              .map(d => `<option value="${escape(d)}"></option>`).join('')}</datalist>
+            <div class="hcn-tasks"></div>
+            <div class="hcn-actions">
+              <button type="button" data-task="Bổ sung kết quả">+ Bổ sung kết quả</button>
+              <button type="button" data-task="Trao đổi với người bệnh">+ Trao đổi với người bệnh</button>
+              <button type="button" data-task="">+ Việc khác</button>
+            </div>
+          </div>
+          <div class="hcn-message" role="status" hidden></div>
+          <div class="hcn-bar">
+            <button type="button" data-back>Hủy</button>
+            <button type="button" data-draft>Lưu nháp</button>
+            <button type="button" data-preview class="hcn-primary">Xem trước</button>
+          </div>
+        </form>
+        <div class="hcn-preview" hidden></div>
+      </div>`;
+    const box = el.querySelector('.hcn');
+    const find = s => box.querySelector(s);
+    const form = find('form');
+    const preview = find('.hcn-preview');
+    const field = name => form.elements.namedItem(name);
+    const value = name => field(name).value.trim();
+    const tasks = find('.hcn-tasks');
+    const follow = () => value('outcome') !== 'agreed' || field('again').checked;
+    function update() {
+      const mode = value('outcome');
+      find('.hcn-discussed').hidden = mode === 'deferred';
+      find('.hcn-defer').hidden = mode !== 'deferred';
+      find('.hcn-check').hidden = mode !== 'agreed';
+      find('.hcn-next').hidden = !follow();
+      find('.hcn-conclusion').textContent = mode === 'review' ? 'Kết luận tạm thời' : 'Kết luận hội chẩn';
+    }
+    function addTask(t = {}) {
+      const row = document.createElement('div');
+      row.className = 'hcn-task';
+      row.innerHTML = `
+        <label>Việc cần làm<input name="text" value="${escape(t.text)}"></label>
+        <label>Người phụ trách<input name="who" list="${listId}" value="${escape(t.who)}" placeholder="Chọn hoặc nhập"></label>
+        <label>Hạn hoàn thành<input name="due" type="date" min="${escape(minDay)}" value="${escape(t.due)}"></label>
+        <button type="button" aria-label="Xóa việc">Xóa</button>`;
+      row.querySelector('button').onclick = () => row.remove();
+      tasks.append(row);
+      return row;
+    }
+    (old.tasks || []).forEach(addTask);
+    update();
+    form.onchange = update;
+    form.onsubmit = e => e.preventDefault();
+    box.querySelectorAll('[data-task]').forEach(btn => {
+      btn.onclick = () => addTask({ text: btn.dataset.task }).querySelector('input').focus();
+    });
+    box.querySelectorAll('[data-reason]').forEach(btn => {
+      btn.onclick = () => {
+        const reason = field('reason');
+        reason.value += (reason.value ? ' · ' : '') + btn.textContent;
+        reason.focus();
+      };
+    });
+    function read(final) {
+      const outcome = value('outcome');
+      const deferred = outcome === 'deferred';
+      const list = Array.from(tasks.children, row => {
+        const [text, who, due] = Array.from(row.querySelectorAll('input'), n => n.value.trim());
+        return { text, who, due };
+      });
+      return {
+        outcome, dx: deferred ? '' : value('dx'), stage: deferred ? '' : value('stage'),
+        opinions: deferred ? '' : value('opinions'), conclusion: deferred ? '' : value('conclusion'),
+        plan: value(deferred ? 'reason' : 'plan'), tasks: list,
+        nextDay: follow() ? value('nextDay') : '', final
+      };
+    }
+    let initial = JSON.stringify(read(false));
+    async function persist(note) {
+      if (saving || finalized || (note.final && (!allowed || preview.hidden))) return;
+      const message = (preview.hidden ? form : preview).querySelector('.hcn-message');
+      const controls = box.querySelectorAll('button:enabled, input:enabled, textarea:enabled');
+      saving = true;
+      controls.forEach(control => { control.disabled = true; });
+      box.setAttribute('aria-busy', 'true');
+      message.hidden = false;
+      message.textContent = note.final ? 'Đang xác nhận…' : 'Đang lưu nháp…';
+      let saved = false;
+      try {
+        saved = (await save(note)) === true;
+      } catch {
+        // Không đưa chi tiết hệ thống hoặc dữ liệu hồ sơ vào thông báo.
+      } finally {
+        controls.forEach(control => { control.disabled = false; });
+        box.removeAttribute('aria-busy');
+        saving = false;
+      }
+      if (!saved) {
+        message.textContent = 'Chưa xác nhận được việc lưu. Nội dung vẫn còn trên màn hình. Hãy kiểm tra trước khi thử lại.';
+        return;
+      }
+      initial = JSON.stringify(read(false));
+      if (note.final) {
+        finalized = true;
+        if (box.isConnected) showPreview(note);
+      } else {
+        message.textContent = 'Đã lưu nháp.';
+      }
+    }
+    find('[data-back]').onclick = () => {
+      if (!saving && (initial === JSON.stringify(read(false)) || window.confirm('Bỏ các thay đổi chưa lưu?'))) cancel();
+    };
+    find('[data-draft]').onclick = () => persist(read(false));
+    function invalid(input, message) {
+      input.setCustomValidity(message);
+      input.reportValidity();
+      input.setCustomValidity('');
+    }
+    find('[data-preview]').onclick = () => {
+      if (saving || finalized) return;
+      const note = read(false);
+      if (note.outcome === 'deferred') {
+        if (!note.plan) return invalid(field('reason'), 'Vui lòng ghi lý do chuyển phiên.');
+      } else if (!note.conclusion) {
+        return invalid(field('conclusion'), 'Vui lòng ghi nhận kết luận của phiên họp.');
+      }
+      if (follow() && (!note.nextDay || note.nextDay <= c.day || note.nextDay < minDay)) {
+        return invalid(field('nextDay'), 'Chọn ngày hội chẩn sau phiên hiện tại.');
+      }
+      for (const input of tasks.querySelectorAll('input')) {
+        if (!input.value.trim() || !input.validity.valid) {
+          return invalid(input, 'Ghi đủ công việc, người phụ trách và hạn hợp lệ, hoặc xóa dòng này.');
+        }
+      }
+      showPreview(note);
+    };
+    function showPreview(note) {
+      const deferred = note.outcome === 'deferred';
+      const confirmable = !note.final && allowed;
+      const row = (k, v) => v ? `<dt>${k}</dt><dd>${escape(v)}</dd>` : '';
+      form.hidden = true;
+      preview.hidden = false;
+      preview.innerHTML = `
+        <h3 tabindex="-1">${note.final ? 'Đã ghi nhận' : 'Xem trước'} · ${escape(outcomes[note.outcome])}</h3>
+        <dl>
+          ${row('Chẩn đoán', note.dx)}
+          ${row('Giai đoạn', note.stage)}
+          ${row('Ý kiến tham gia', note.opinions)}
+          ${row(note.outcome === 'review' ? 'Kết luận tạm thời' : 'Kết luận hội chẩn', note.conclusion)}
+          ${row(deferred ? 'Lý do chuyển phiên' : 'Hướng xử trí đề xuất', note.plan)}
+          ${row('Hội chẩn lại', date(note.nextDay))}
+          ${(note.tasks || []).map((t, i) => row('Việc ' + (i + 1), [t.text, t.who, date(t.due)].join(' · '))).join('')}
+        </dl>
+        ${confirmable ? `<label class="hcn-check"><input type="checkbox">${live
+          ? 'Tôi xác nhận nội dung trên với tư cách chủ trì.'
+          : 'Chủ trì xác nhận nội dung trên (mô phỏng)'}</label>` : ''}
+        ${live && note.final && chair ? `<p>Chủ trì đã xác nhận · ${escape(chair)}</p>` : ''}
+        <p>${live ? 'Xác nhận này chỉ dùng trong nội bộ khoa và không thay thế việc ký hồ sơ bệnh án.'
+                  : 'Phiếu thử nghiệm chưa được lưu vào hồ sơ bệnh án.'}</p>
+        <div class="hcn-message" role="status" hidden></div>
+        <div class="hcn-bar">
+          <button type="button" data-edit>${note.final ? 'Quay lại' : 'Sửa nội dung'}</button>
+          ${live && !note.final ? `<button type="button" data-preview-draft class="${allowed ? '' : 'hcn-primary'}">Lưu nháp</button>` : ''}
+          ${confirmable ? `<button type="button" class="hcn-primary" data-final disabled>${deferred ? 'Xác nhận chuyển phiên' : 'Chốt kết luận'}</button>` : ''}
+        </div>`;
+      preview.querySelector('h3').focus();
+      find('[data-edit]').onclick = () => {
+        if (saving) return;
+        if (note.final) return cancel();
+        preview.hidden = true;
+        form.hidden = false;
+        find('[data-preview]').focus();
+      };
+      const draft = find('[data-preview-draft]');
+      if (draft) draft.onclick = () => persist(note);
+      if (confirmable) {
+        const check = preview.querySelector('input');
+        const finish = find('[data-final]');
+        check.onchange = () => { finish.disabled = !check.checked; };
+        finish.onclick = () => { if (check.checked) persist({ ...note, final: true }); };
+      }
+    }
+    if (old.final) showPreview(old);
+  }
+  window.HCNote = { mount };
+})();
+
+;
+window.ABConference=function({live,$,esc,today,addDays,weekday,fmtDate,fold,pad,nowStamp,GENDER,patientById,toast}){
+  if(!live||!live.row||!live.uid)throw Error('Chưa có phiên hội chẩn.');
+  // Offline rehearsal calls without arguments. The ward app passes a verified
+// session and a separate store, never the local rehearsal persistence layer.
+function createConference(live) {
+  'use strict';
+  const root=$('hc-root'), groups=['Tiêu hóa','Gan mật','U tuyến giáp'];
+  const when=['Chủ nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
+  const outcome={agreed:'Đã thống nhất',review:'Cần bàn lại',deferred:'Chưa kịp bàn'};
+  const monday=d=>addDays(d,(8-weekday(d))%7);
+  const next=d=>monday(addDays(d,1));
+  const label=d=>when[weekday(d)]+', '+fmtDate(d);
+  const short=d=>fmtDate(d).slice(0,5);
+  const clone=o=>JSON.parse(JSON.stringify(o));
+  const ward=()=>live?live.ward():state;
+  const docNames=()=>live?live.team.map(x=>x.full_name):Array.from(new Set([...state.doctors,...SAMPLE_DOCTORS]));
+  const same=(a,b)=>a.id===b.id&&(!live||(a.name===b.name&&a.admittedAt===b.admittedAt&&String(a.hisCode||'')===String(b.hisCode||'')));
+  const current=p=>ids().find(a=>same(a,p));
+  const ids=()=>ward().patients.concat(ward().discharged);
+  const snap=p=>Object.fromEntries(['id','hisCode','name','yob','gender','room','bed','doctor','dx','admittedAt','opAt','outAt'].map(k=>[k,p[k]||'']));
+  const person=p=>[GENDER[p.gender],p.yob&&(new Date().getFullYear()-Number(p.yob))+' tuổi'].filter(Boolean).join(' · ');
+  function place(p){
+    const record=current(p);
+    return !record?'Hồ sơ lưu':record.outAt?'Đã ra khoa':record.room?'P.'+record.room+' · G.'+record.bed:'Ngoài giường';
+  }
+  const code=c=>'HC-'+String(c.id).padStart(2,'0');
+  const signed=c=>!!c.note?.final;
+  const pending=c=>!signed(c)&&c.status!=='draft';
+  const isReview=c=>!!c.previousId;
+  const groupClass=c=>'g'+Math.max(0,groups.indexOf(c.group));
+  const icon=(name,size=17)=>{
+    const paths={
+      logo:'M9 2h6v7h7v6h-7v7H9v-7H2V9h7z',screen:'M2 3h20v14H2z M12 17v4m-5 0h10',left:'m15 18-6-6 6-6',right:'m9 6 6 6-6 6',
+      bed:'M3 19V5m0 10h18v4M3 9h6v6m0-6h9q3 0 3 3v3',week:'M3 5h18v16H3z M7 3v4m10-4v4M3 10h18M8 15h2m4 0h2',
+      list:'M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5',
+      clock:'M21 12a9 9 0 1 1-9-9 9 9 0 0 1 9 9 M12 7v5l3 2',up:'m6 15 6-6 6 6',down:'m6 9 6 6 6-6',
+      pen:'M4 16 17 3l4 4-13 13-5 1zM14 6l4 4',plus:'M12 5v14M5 12h14',back:'M20 12H4m6-6-6 6 6 6',check:'m4 13 5 5 11-12',people:'M14 20v-2a5 4 0 0 0-5-4H7a5 4 0 0 0-5 4v2M8 10a3 3 0 1 0 0-6 3 3 0 1 0 0 6m8-6q6 3 0 6m1 4q5 1 5 6'
+    };
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
+  };
+  const btn=(action,text,style='',ico='',title='')=>`<button type="button" data-hc="${action}" class="hc-btn ${style}" ${title?`title="${esc(title)}" aria-label="${esc(title)}"`:''}>${ico?icon(ico):''}${text}</button>`;
+  const field=(k,v,cl='')=>v?`<div class="hc-item ${cl}"><span>${k}</span><div>${esc(v)}</div></div>`:'';
+  const tag=(s,cl='')=>`<span class="hc-tag ${cl}">${esc(s)}</span>`;
+  const chip=c=>signed(c)?tag(outcome[c.note.outcome],c.note.outcome==='agreed'?'ok':'wait'):
+    c.note?tag('Chờ chốt','wait'):c.status==='draft'?tag('Nháp'):c.status==='waiting'?tag('Chờ bổ sung','wait'):isReview(c)?tag('Hội chẩn lại','again'):tag('Sẵn sàng','ok');
+  let day=monday(today()), active=null, mode='agenda', group='', display=null, chosenTopic=false, volatile=false, version=null;
+  const baseSession=()=>({chair:live?'Chưa chọn':'Bác sĩ D',scribe:live?'Chưa chọn':'Bác sĩ E',time:'07:30',duration:90,topic:'',speaker:'',takeaway:'',attend:''});
+  let busy=false,expired=false;
+  const lifetime=new AbortController(),events={signal:lifetime.signal};
+  function read(){version=live.row.version;return clone(live.row.data);}
+  let db=read();
+  async function write(){
+    if(live){
+      if(expired||busy)return false;
+      busy=true;
+      root.setAttribute('aria-busy','true');
+      root.inert=true;
+      try{
+        const result=await live.write(version,db);
+        if(!result||expired)return false;
+        version=result.version;db=clone(result.data);return true;
+      }finally{
+        busy=false;
+        if(!expired){root.inert=false;root.removeAttribute('aria-busy');}
+      }
+    }
+    return false;
+  }
+  const get=id=>db.cases.find(c=>c.id===+id);
+  const all=d=>db.cases.filter(c=>c.day===d);
+  const agenda=()=>all(day).filter(c=>c.status!=='draft');
+  const visible=()=>agenda().filter(c=>!group||c.group===group);
+  const series=p=>db.cases.filter(c=>same(c.patient,p)).sort((a,b)=>b.day.localeCompare(a.day));
+  const duplicate=(p,d,id)=>db.cases.find(c=>same(c.patient,p)&&c.day===d&&c.id!==id);
+  const meeting=()=>db.sessions[day]||baseSession();
+  const todo=()=>db.cases.filter(signed).flatMap(c=>(c.note.tasks||[]).map((t,i)=>({c,t,i})));
+  if(!all(day).length&&db.cases.some(pending))day=db.cases.filter(pending).map(o=>o.day).sort()[0];
+  function badges(){
+    if(live)return;
+    const n=all(day).filter(pending).length;
+    $('hc-open').textContent='Hội chẩn ung thư'+(n?' · '+n:'');
+  }
+  function badge(p){
+    const a=series(p),c=a.find(pending)||a.find(signed);
+    return c?`<span class="bd hc-bed" title="${signed(c)?'Đã hội chẩn':'Hội chẩn'} ${fmtDate(c.day)}">HC${signed(c)?' ✓':''}</span>`:'';
+  }
+  function link(p){
+    const a=series(p),c=a.find(x=>!signed(x));
+    return `<button class="btn primary" data-act="hcPatient" data-pid="${p.id}">Hội chẩn ung thư</button> ${c?short(c.day)+' · '+(c.status==='draft'?'Nháp':'Đã đăng ký'):a.length?'Đã hội chẩn '+a.length+' lần':''}`;
+  }
+  const badgeCount=n=>n?`<b class="hc-count">${n}</b>`:'';
+  function shell(content,view='agenda',editor=false){
+    if(expired)return;
+    mode=view;
+    root.hidden=false;document.body.classList.add('hc-active');
+    const nav=(k,t,i,n)=>btn(k,t+badgeCount(n),view===k?'sel':'',i);
+    const strip=live?`<b>HỘI CHẨN KHOA</b><span>${esc(live.name)} · Nội bộ</span><span id="hc-status" role="status"></span>${!editor?btn('refresh','Tải lại dữ liệu','link'):''}`:`<b>BẢN TẬP HUẤN 3.0</b><span>Chỉ dùng dữ liệu giả · Không nhập thông tin người bệnh thật</span>${!editor?btn('reset','Đặt lại bản mẫu','link'):''}`;
+    root.innerHTML=`<div class="hc-stripe">${icon('logo',15)} ${strip}</div>
+    <div class="hc-nav"><div class="hc-wrap hc-row">
+      <div class="hc-ident"><div class="hc-symbol">${icon('logo',25)}</div><div><small>KHOA NGOẠI &nbsp;/&nbsp; BV AN BÌNH</small><h1>Hội chẩn ung thư</h1></div></div>
+      ${editor?'':`<div class="hc-row hc-tabs">${nav('agenda','Buổi họp','week')+nav('history','Hồ sơ','list',db.cases.filter(c=>c.status==='draft').length)+nav('tasks','Sau họp','check',todo().filter(o=>!o.t.done).length)+nav('beds','Sơ đồ giường','bed')}</div>`}
+    </div></div>
+    <div class="hc-wrap hc-pad">${!live&&(volatile||!storageOK)?'<p class="hc-warn">Trình duyệt chưa lưu được. Thay đổi có thể mất khi tải lại trang.</p>':''}${content}
+    <div class="hc-tail">${live?'Phiếu nội bộ của khoa · Lưu kết quả chính thức trong hồ sơ bệnh án theo quy trình bệnh viện.':(volatile?'Dùng tạm trong phiên này':'Lưu trên trình duyệt này')+' · Dữ liệu thử tách riêng khỏi hệ thống của khoa'}</div></div>`;
+    window.scrollTo(0,0);
+    if(!['agenda','note'].includes(view))blankScreen();
+  }
+  function beds(pid){
+    if(live){live.back(pid);return;}
+    blankScreen();root.hidden=true;mode='beds';document.body.classList.remove('hc-active');render();window.scrollTo(0,0);
+    if(pid&&patientById(pid))openPatient(pid);
+  }
+  function choose(c){
+    active=c.id;day=c.day;group='';
+    if(c.status==='draft')register(c,historyPage);else open();
+  }
+  function patient(pid){
+    const p=patientById(pid);if(!p)return;
+    const list=series(p),has=list.find(x=>!signed(x))||list[0];
+    if(has)choose(has);else newCase(p,()=>beds(pid));
+  }
+  function newCase(p,back){
+    if(!p){toast('Hồ sơ không còn trong danh sách. Vui lòng chọn lại.');return;}
+    const dx=fold(p.dx), g=/giap/.test(dx)?2:/gan|mat|tuy/.test(dx)?1:0;
+    const d=day>=today()?day:monday(today());
+    const dup=duplicate(p,d);
+    if(dup){
+      if(!same(dup.patient,p))return alert('Mã đợt trùng với phiếu có thông tin khác. Kiểm tra lại mã BN và ngày nhập khoa.');
+      choose(dup);toast('Đã có phiếu cho buổi này. Đang mở phiếu hiện có.');return;
+    }
+    const last=series(p).find(c=>signed(c)&&c.day<d);
+    if(last){repeat(last,d,back);return;}
+    register({day:d,group:groups[g],doctor:p.doctor,patient:snap(p),status:'draft',details:[]},back);
+  }
+  function previous(c){
+    return c?fmtDate(c.day)+' · '+(c.note?.conclusion||c.note?.plan||c.question):'';
+  }
+  function follow(c,d){
+    const {id,note,update,previousId,previousText,...copy}=clone(c);
+    return {...copy,patient:snap(current(c.patient)||c.patient),status:'draft',previousId:c.id,previousText:previous(c),day:d,question:note.outcome==='deferred'?c.question:'',update:'',reason:'Hội chẩn lại'};
+  }
+  function repeat(c,d,back){
+    const dup=duplicate(c.patient,d);
+    if(dup){choose(dup);toast('Đã có phiếu cho buổi này.');return;}
+    register(follow(c,d),back);
+  }
+  function edit(c){
+    const p=current(c.patient);
+    const obj=clone(c);
+    if(p&&(p.dx!==c.patient.dx||(p.opAt||'')!==c.patient.opAt)&&confirm('Hồ sơ trên sơ đồ đã thay đổi. Dùng thông tin hiện tại cho phiếu này? Hãy kiểm tra lại bệnh lý trước khi gửi.')){
+      if(c.disease===c.patient.dx)obj.disease=p.dx;
+      obj.patient=snap(p);
+    }
+    register(obj,c.status==='draft'?historyPage:open);
+  }
+  function register(c,back){
+    shell('<div class="hc-sheet" id="hc-form"></div>','form',true);
+    const prior=get(c.previousId);
+    HCForm.mount($('hc-form'),{...c,previousText:previous(prior)},{
+      doctors:docNames(),minDay:prior?addDays(prior.day,1):c.day<today()?c.day:today(),cancel:()=>back(),
+      live:!!live,sameName:ids().some(p=>p.id!==c.patient.id&&fold(p.name)===fold(c.patient.name)),
+      async save(value){
+        if(expired||busy)return false;
+        if(!value.day)value.day=c.day;
+        if(duplicate(c.patient,value.day,c.id)){alert('Ca này đã có phiếu trong ngày đã chọn. Hãy chọn buổi khác hoặc mở phiếu cũ ở mục Hồ sơ.');return false;}
+        if(prior&&value.day<=prior.day){alert('Buổi tiếp theo phải sau lần trước.');return false;}
+        const before=clone(db),obj={...c,...value,id:c.id||db.seq++,updatedAt:nowStamp()};
+        if(c.id)Object.assign(get(c.id),obj);else db.cases.push(obj);
+        if(live&&!c.id){obj.requestedBy=live.uid;obj.requestedByName=live.name;}
+        if(!await write()){db=before;return false;}
+        day=obj.day;group='';active=obj.id;badges();
+        if(obj.status==='draft')historyPage('draft');else open();
+        toast(obj.status==='draft'?'Đã lưu nháp ở mục Hồ sơ.':'Đã lưu phiếu cho buổi '+fmtDate(day)+'.');
+        return true;
+      }
+    });
+  }
+  function note(c){
+    shell(`<div class="hc-sheet"><div class="hc-row hc-between hc-bot"><h2>Ghi ý kiến hội chẩn</h2>${tag(code(c)+' · Thư ký '+meeting().scribe,'again')}</div><div id="hc-note"></div></div>`,'note',true);
+    HCNote.mount($('hc-note'),clone(c),{minDay:c.day,defaultNext:next(c.day),doctors:docNames(),cancel:open,
+      live:!!live,chairName:meeting().chairId?meeting().chair:'',canFinalize:!!live&&meeting().chairId===live.uid,
+      async save(n){
+        if(expired||busy)return false;
+        const before=clone(db);
+        if(n.final&&n.nextDay&&n.nextDay<=c.day){alert('Vui lòng chọn buổi sau ngày đang họp.');return false;}
+        const entry=get(c.id);
+        entry.note={...n,at:nowStamp(),chair:meeting().chair,scribe:meeting().scribe};
+        if(live)Object.assign(entry.note,{chairId:meeting().chairId,scribeId:meeting().scribeId,recordedBy:live.uid});
+        const reserved=n.final&&n.nextDay&&duplicate(c.patient,n.nextDay);
+        if(reserved&&(signed(reserved)||reserved.status==='draft'||(reserved.previousId&&reserved.previousId!==c.id))){
+          db=before;alert('Ngày này đã có một phiếu khác cần đối chiếu. Hãy kiểm tra Hồ sơ hoặc chọn ngày khác.');return false;
+        }
+        if(reserved)reserved.previousId=c.id;
+        if(n.final&&n.nextDay&&!reserved){
+          const f=follow(entry,n.nextDay);
+          db.cases.push({...f,id:db.seq++,question:f.question||'Sau khi bổ sung thông tin, khoa cần thống nhất điều gì tiếp theo?',status:'waiting'});
+        }
+        if(!await write()){db=before;return false;}
+        open();toast(n.final?n.nextDay?'Đã chốt. Đã có phiếu ngày '+fmtDate(n.nextDay)+'.':'Đã chốt kết quả hội chẩn.':'Đã lưu nháp ý kiến.');return true;
+      }
+    });
+  }
+
+  function shown(c,projection=false){
+    const prior=get(c.previousId),p=c.patient;
+    const info=c.details.filter(o=>o.value||o.status);
+    const previousBlock=prior?field('Lần trước · '+short(prior.day),prior.note?.conclusion||prior.note?.plan||prior.question):'';
+    const rows=info.map(o=>`<div class="hc-lab"><b>${esc(o.label)}</b><div>${o.status&&o.status!=='Đã có'?tag(o.status+(o.due?' · '+short(o.due):''),o.status==='Không áp dụng'?'':'wait')+' ':''}${esc(o.value||(!o.status?'':o.status==='Đã có'?'Đã có':''))}</div></div>`).join('');
+    return `<div class="hc-question"><small>CÂU HỎI HỘI CHẨN</small><h2>${esc(c.question)}</h2></div>
+      ${prior?`<div class="hc-two hc-previous">${previousBlock}${field('Cập nhật lần này',c.update||'Chưa bổ sung dữ kiện mới','new')}</div>`:''}
+      ${field('Tóm tắt bệnh sử',c.summary)}
+      ${rows?`<div class="hc-labs">${rows}</div>`:''}
+      ${field('Nguyện vọng người bệnh',c.wish)}
+      ${!projection&&p.opAt?field('Lần đi mổ ghi nhận trên sơ đồ',fmtDate(p.opAt)):''}`;
+  }
+  function conclusion(c){
+    if(!signed(c))return '';
+    const n=c.note,f=db.cases.find(x=>x.previousId===c.id)||duplicate(c.patient,n.nextDay);
+    return `<div class="hc-result hc-stack">
+      <div class="hc-row hc-between"><h3>${outcome[n.outcome]}</h3>${tag(live?'Đã chốt nội bộ':'Đã chốt · Mô phỏng','ok')}</div>
+      ${field('Chẩn đoán',n.dx)}${field('Giai đoạn',n.stage)}${field('Ý kiến tham gia',n.opinions)}
+      ${field(n.outcome==='review'?'Kết luận tạm thời':'Kết luận',n.conclusion)}
+      ${field(n.outcome==='deferred'?'Lý do chuyển phiên':'Kế hoạch',n.plan)}
+      ${(n.tasks||[]).map((t,i)=>field('Việc '+(i+1)+' · '+esc(t.who)+' · '+fmtDate(t.due),t.text)).join('')}
+      ${n.at?`<div class="hc-sub">Chủ trì ${esc(n.chair)} · Thư ký ${esc(n.scribe)} · ${esc(n.at)}</div>`:''}
+      ${f&&n.nextDay!==f.day?field('Ngày hẹn ban đầu',fmtDate(n.nextDay)):''}
+      ${f?btn('select:'+f.id,'Mở phiếu hẹn '+fmtDate(f.day),'soft','week'):field('Hẹn lại',fmtDate(n.nextDay))}
+    </div>`;
+  }
+  function detail(c){
+    const p=c.patient, now=current(p),a=series(p);
+    const other=a.find(t=>t.day>c.day&&!signed(t));
+    const changed=now&&!signed(c)&&(now.dx!==p.dx||(now.opAt||'')!==p.opAt);
+    return `<section class="hc-panel hc-stack hc-detail">
+      <div class="hc-row hc-between"><div>
+        <div class="hc-row hc-min">${tag(code(c),'hc-code')}<span class="hc-sub">${esc(person(p))} · ${esc(place(p))}</span></div>
+        <h2>${esc(c.disease)}</h2>
+        <div class="hc-sub">${esc(p.name)} · ${esc(p.hisCode)} · ${esc(c.doctor)} trình ca</div>
+      </div>
+      <div class="hc-row">${btn('show','Trình chiếu','', 'screen')}${!signed(c)?btn('note','Ghi ý kiến','primary','pen'):btn('again',other?'Mở lần tiếp':'Hội chẩn lại','primary','week')}</div></div>
+      ${changed?'<div class="hc-warn">Hồ sơ giường đã thay đổi. Hãy đối chiếu và cập nhật trước khi trình ca.</div>':''}
+      ${signed(c)?conclusion(c):''}
+      ${shown(c)}
+      <div class="hc-row hc-between hc-bottom"><span class="hc-sub">${esc(c.reason||c.group)}${live&&c.requestedByName?' · Đề xuất bởi '+esc(c.requestedByName):''}</span><div class="hc-row">
+      ${a.length>1?btn('series:'+p.id,'Lịch sử ('+a.length+')','light','clock'):''}
+      ${!signed(c)?btn('edit','Sửa phiếu','soft','pen'):btn('view','Xem phiếu đã chốt','soft')}</div></div>
+    </section>`;
+  }
+  function agendaRow(c,i,arr){
+    const p=c.patient,sel=active===c.id;
+    return `<div class="hc-case ${sel?'current':''} ${groupClass(c)}">
+      <button class="hc-casebtn" data-hc="select:${c.id}" aria-pressed="${sel}">
+      <span class="hc-row hc-between"><small>${code(c)} &nbsp;·&nbsp; ${esc(c.group)}</small>${chip(c)}</span>
+      <strong>${esc(c.disease)}</strong><span class="hc-sub">${esc(p.name)} · ${esc(c.doctor)}</span></button>
+      ${arr.length>1&&!group?`<div class="hc-position">${i?btn('up:'+c.id,'','tiny','up','Đưa '+code(c)+' lên trước'):''}${i<arr.length-1?btn('down:'+c.id,'','tiny','down','Đưa '+code(c)+' xuống dưới'):''}</div>`:''}
+    </div>`;
+  }
+  function clockText(s,offset){
+    const [h,m]=s.time.split(':').map(Number),v=(60*h+m+offset)%1440;
+    return pad(Math.floor(v/60))+':'+pad(v%60);
+  }
+  function rundown(s){
+    const margin=Math.min(10,Math.floor(s.duration/5)),talk=s.topic&&s.duration>=40?15:0;
+    const slots=[['Rà việc cũ',margin],['Hội chẩn từng ca',s.duration-2*margin-talk],['Chuyên đề',talk],['Chốt phân công',margin]];
+    let offset=0;
+    return `<details class="hc-plan"><summary>${icon('clock')} Chương trình ${s.duration} phút</summary>
+      ${slots.filter(([,n])=>n).map(([k,n])=>{
+        const from=clockText(s,offset);offset+=n;
+        return `<div><span>${from}–${clockText(s,offset)}</span>${k}</div>`;
+      }).join('')}
+      ${talk?'<p>10 phút trình bày, 5 phút trao đổi. Có thể dành phần này để bàn tiếp ca phức tạp.</p>':''}
+      ${s.attend?field('Tham dự',s.attend):''}</details>`;
+  }
+  function open(){
+    badges();
+    const s=meeting(), a=agenda(), filtered=visible(), n=a.filter(signed).length;
+    const c=filtered.find(x=>x.id===active)||filtered.find(pending)||filtered[0];
+    active=c?.id||null;chosenTopic=false;
+    const dates=Array.from(new Set([day,monday(today()),...db.cases.map(c=>c.day),...Object.keys(db.sessions)])).sort();
+    const list=filtered.map(agendaRow).join('');
+    const draft=all(day).filter(c=>c.status==='draft').length;
+    const options=dates.map(d=>`<option value="${d}" ${day===d?'selected':''}>${label(d)} · ${all(d).filter(x=>x.status!=='draft').length} ca</option>`).join('');
+    const dayControl=`<div class="hc-days">${btn('prevday','','','left','Tuần trước')}<select id="hc-day" aria-label="Chọn buổi hội chẩn">${options}</select>${btn('nextday','','','right','Tuần sau')}</div>`;
+    const empty=!a.length;
+    shell(`<div class="hc-row hc-between hc-hero"><div>${dayControl}
+      <div class="hc-sub hc-by">${esc(s.time)}–${clockText(s,s.duration)} · ${s.duration} phút &nbsp; / &nbsp; Chủ trì <b>${esc(s.chair)}</b> &nbsp; / &nbsp; Thư ký <b>${esc(s.scribe)}</b></div></div>
+      <div class="hc-row">${btn('config','Thiết lập buổi họp','','people')}${btn('pick','Đăng ký ca','primary','plus')}</div></div>
+      <div class="hc-layout">
+      <aside class="hc-agenda">
+        <div class="hc-row hc-between"><h3>Danh sách trình ca</h3><span class="hc-sub">Đã chốt ${n}/${a.length}</span></div>
+        ${!empty?`<select aria-label="Lọc nhóm bệnh" id="hc-group"><option value="">Tất cả nhóm bệnh</option>${groups.map(g=>`<option ${g===group?'selected':''}>${g}</option>`).join('')}</select>`:''}
+        <div class="hc-cases">${list}</div>
+        ${draft?btn('drafts',draft+' phiếu nháp chưa gửi','light','pen'):''}
+        ${s.topic?`<button class="hc-topic" data-hc="topic"><small>CHUYÊN ĐỀ · 15 PHÚT</small><b>${esc(s.topic)}</b><span>${esc(s.speaker)} &nbsp; →</span></button>`:''}
+        ${rundown(s)}
+      </aside>
+      ${c?detail(c):`<section class="hc-panel hc-empty">${icon('week',32)}<h2>${empty?'Buổi này chưa có ca đăng ký':'Chưa có ca thuộc nhóm này'}</h2>${empty?btn('pick',live?'Chọn người bệnh':'Chọn bệnh nhân mẫu','primary','plus'):btn('all','Xem tất cả ca','soft')}${day!==monday(today())?btn('today','Về thứ Hai gần nhất','light'):''}</section>`}
+      </div>`);
+    if(c)syncSlide();else blankScreen();
+  }
+  function sessionEdit(){
+    const s=meeting();
+    const locked=live&&all(day).some(signed);
+    function staffSelect(k,t){
+      if(!live)return control(k,t,'text','required');
+      if(locked)return field(t,s[k]);
+      const choices=live.team.map(x=>`<option value="${esc(x.user_id)}" ${x.user_id===s[k+'Id']?'selected':''}>${esc(x.full_name)}</option>`).join('');
+      return `<label>${t}<select name="${k}Id" required><option value="">Chọn tài khoản</option>${choices}</select></label>`;
+    }
+    const control=(key,title,type='text',extra='')=>`<label>${title}<input name="${key}" type="${type}" value="${esc(s[key])}" ${extra}></label>`;
+    shell(`<form class="hc-panel hc-settings hc-sheet hc-stack"><h2>Thiết lập buổi họp</h2>
+      <div class="hc-two">${control('time','Giờ bắt đầu','time','required')}${control('duration','Thời lượng dự kiến (phút)','number','required min="10" max="240"')}</div>
+      <label>Ngày họp<input type="date" required name="date" value="${day}"></label><p class="hc-sub">Đổi ngày sẽ chuyển cả buổi và phiếu chưa chốt. Buổi đã có kết luận được giữ nguyên ngày.</p>
+      <div class="hc-two">${staffSelect('chair','Chủ trì')}${staffSelect('scribe','Thư ký')}</div>
+      ${live?'<p class="hc-sub">Chỉ tài khoản chủ trì của buổi này được chốt. Đã chốt ca thì giữ nguyên người chủ trì và thư ký.</p>':''}
+      ${control('attend','Thành viên tham dự')}
+      <h3>Chuyên đề cập nhật nếu còn thời gian</h3>
+      ${control('topic','Tên chuyên đề (tùy chọn)')}${control('speaker','Người trình bày')}
+      <label>Điểm cần nhớ và nguồn tham khảo<textarea name="takeaway" rows="4">${esc(s.takeaway)}</textarea></label>
+      <div class="hc-row hc-between">${btn('agenda','Quay lại')}<button class="hc-btn primary">Lưu buổi họp</button></div></form>`,'config',true);
+    root.querySelector('form').onsubmit=async e=>{
+      e.preventDefault();
+      if(busy)return;
+      const before=clone(db),oldDay=day;
+      const {date,...obj}=Object.fromEntries(new FormData(e.target));
+      if(live){
+        for(const k of ['chair','scribe']){
+          if(locked)obj[k+'Id']=s[k+'Id'];
+          obj[k]=locked?s[k]:live.team.find(p=>p.user_id===obj[k+'Id'])?.full_name;
+        }
+      }
+      if(!obj.chair?.trim()||!obj.scribe?.trim()||(live?obj.chairId===obj.scribeId:obj.chair.trim()===obj.scribe.trim()))return alert('Vui lòng chọn hai người khác nhau cho vai trò chủ trì và thư ký.');
+      if(date!==day){
+        if(all(day).some(signed)||all(date).length||db.sessions[date])return alert('Buổi này đã chốt ca hoặc ngày mới đã có buổi khác. Hãy chọn ngày trống cho buổi chưa chốt.');
+        if(all(day).some(c=>get(c.previousId)?.day>=date))return alert('Ngày mới phải sau lần hội chẩn trước của tất cả các ca.');
+        if(!confirm('Chuyển cả buổi và '+all(day).length+' phiếu sang ngày '+fmtDate(date)+'?'))return;
+        all(day).forEach(c=>{c.day=date;});
+        delete db.sessions[day];day=date;
+      }
+      db.sessions[day]={...obj,duration:Number(obj.duration)};
+      if(await write())open();else {db=before;day=oldDay;}
+    };
+  }
+
+  function listView(title,rows,sub,kind,actions=''){
+    shell(`<div class="hc-row hc-between hc-bot"><div><h2>${esc(title)}</h2><p class="hc-sub">${esc(sub)}</p></div>
+        ${kind==='pick'?btn('agenda','Về buổi họp','','back'):btn('pick','Đăng ký ca','primary','plus')}</div>
+      <div class="hc-panel hc-stack"><div class="hc-row hc-between"><input class="hc-search" type="search" aria-label="Tìm hồ sơ" placeholder="Tìm tên, mã BN, bệnh lý, bác sĩ…" id="hc-search">${actions}</div>
+      <div id="hc-rows">${rows.join('')}</div><p class="hc-sub" id="hc-none" ${rows.length?'hidden':''}>Không có hồ sơ phù hợp.</p></div>`,kind);
+    $('hc-search').oninput=e=>{
+      const q=fold(e.target.value.trim());
+      let n=0;Array.from($('hc-rows').children).forEach(r=>{r.hidden=!fold(r.textContent).includes(q);if(!r.hidden)n++});
+      $('hc-none').hidden=!!n;
+    };
+  }
+  function pick(){
+    const list=ids().sort((a,b)=>score(a)-score(b));
+    function score(p){return (/^(u |nhan giap)/.test(fold(p.dx))?0:5)+(p.outAt?2:0)+(duplicate(p,day)?1:0);}
+    const target=day<today()?monday(today()):day;
+    const rows=list.map(p=>{
+      const c=duplicate(p,target);
+      return `<button class="hc-listrow" data-hc="new:${p.id}"><span><b>${esc(p.name)}</b><span>${esc(p.hisCode)} · ${esc(place(p))}</span></span>
+        <span>${esc(p.dx)}<span>${esc(p.doctor)}</span></span>${c?chip(c):tag('Đăng ký','ok')}${icon('right')}</button>`;
+    });
+    listView(live?'Chọn người bệnh':'Chọn người bệnh mẫu',rows,'Dự kiến '+label(day<today()?monday(today()):day)+'. Ca đã có phiếu sẽ mở lại để xem.','pick');
+  }
+  function historyPage(filter='',pid){
+    const cases=(pid?series(get(active).patient):db.cases).filter(c=>!filter||(filter==='draft'?c.status==='draft':filter==='signed'?signed(c):pending(c))).sort((a,b)=>b.day.localeCompare(a.day));
+    const rows=cases.map(c=>`<button class="hc-listrow" data-hc="select:${c.id}"><span><b>${esc(c.patient.name)}</b><span>${esc(c.patient.hisCode)} · ${esc(place(c.patient))}</span></span>
+      <span>${code(c)} · ${esc(c.disease||c.patient.dx||'Chưa ghi bệnh lý')}<span>${fmtDate(c.day)} · ${esc(c.doctor)}</span></span>${chip(c)}${icon('right')}</button>`);
+    listView(pid?'Lịch sử · '+cases[0]?.patient.name:'Hồ sơ hội chẩn',rows,'Gồm cả người bệnh đã ra khoa. Chọn phiếu để xem hoặc tiếp tục nhập.','history',
+      pid?btn('history','Tất cả hồ sơ'):`<select id="hc-filter" aria-label="Trạng thái phiếu">${Object.entries({'':'Tất cả trạng thái',draft:'Bản nháp',pending:'Chưa chốt',signed:'Đã chốt'}).map(([k,v])=>`<option value="${k}" ${filter===k?'selected':''}>${v}</option>`).join('')}</select>`);
+    if(!pid)$('hc-filter').onchange=e=>historyPage(e.target.value);
+  }
+  function tasks(){
+    const rows=todo().sort((a,b)=>Number(!!a.t.done)-Number(!!b.t.done)||a.t.due.localeCompare(b.t.due));
+    shell(`<div class="hc-row hc-between hc-bot"><div><h2>Việc sau hội chẩn</h2><p class="hc-sub">${rows.filter(o=>!o.t.done).length} việc chưa hoàn tất · Tất cả các buổi</p></div>${btn('agenda','Về buổi họp','','back')}</div>
+      <div class="hc-panel">${rows.map(({c,t,i})=>`<div class="hc-row hc-between hc-task"><label class="hc-row"><input type="checkbox" data-taskid="${c.id}" data-index="${i}" ${t.done?'checked':''}>
+        <span><strong>${esc(t.text)}</strong><span class="hc-sub">${esc(c.patient.name)} · ${esc(t.who)} · Hạn ${fmtDate(t.due)}</span></span></label>
+        <div class="hc-row">${t.done?tag('Hoàn tất','ok'):tag(t.due<today()?'Quá hạn':'Chưa xong','wait')}${btn('select:'+c.id,code(c),'light','right')}</div></div>`).join('')||'Chưa có việc được giao.'}</div>`,'tasks');
+  }
+  function slideBody(){
+    const s=meeting(),c=get(active);
+    const meta=`<div class="hc-row hc-between hc-slidehead"><small>KHOA NGOẠI &nbsp;/&nbsp; HỘI CHẨN UNG THƯ &nbsp; · &nbsp; ${live?'NỘI BỘ':'DỮ LIỆU GIẢ'}</small><b>${fmtDate(day)}</b></div>`;
+    if(chosenTopic)return meta+`<div class="hc-talk hc-stack"><small>CHUYÊN ĐỀ CẬP NHẬT · 15 PHÚT</small><h1>${esc(s.topic)}</h1><div>${esc(s.speaker)}</div>${field('Điểm cần nhớ và tài liệu',s.takeaway)}</div>`;
+    return !c?meta:meta+`<div class="hc-stack hc-slidebody"><div class="hc-row hc-between"><h1>${code(c)} · ${esc(c.disease)}</h1><div>${esc(person(c.patient))} · ${esc(c.group)}</div></div>${shown(c,true)}</div>`;
+  }
+  function blankScreen(){
+    if(display&&!display.closed)display.document.getElementById('hc-root').textContent='Tạm dừng trình chiếu';
+  }
+  function syncSlide(){
+    if(display&&!display.closed)display.document.getElementById('hc-root').innerHTML=slideBody();
+  }
+  function separate(){
+    if(!display||display.closed){
+      display=window.open('about:blank','_blank','popup,width=1200,height=840');
+      if(!display){alert('Trình duyệt đã chặn cửa sổ mới. Có thể tiếp tục trình chiếu ngay trên trang này.');return;}
+      const doc=display.document;
+      doc.title=live?'Màn hình hội chẩn · Nội bộ':'Màn hình hội chẩn · Dữ liệu giả';
+      doc.documentElement.lang='vi';
+      document.querySelectorAll('style').forEach(el=>doc.head.append(el.cloneNode(true)));
+      doc.body.innerHTML='<div id="hc-root" class="hc-project"></div>';
+    }
+    syncSlide();
+    if(!chosenTopic){open();toast('Kéo cửa sổ mới sang máy chiếu. Chọn ca tại đây để đổi nội dung.');}
+  }
+  function slide(topic=false){
+    chosenTopic=topic;
+    mode='slide';
+    const a=visible(),i=a.findIndex(c=>c.id===active);
+    root.innerHTML=`<div class="hc-project">${slideBody()}
+      <div class="hc-slidefoot hc-row hc-between"><div class="hc-row">${btn('agenda','Trở về','','back')}${btn('separate','Cửa sổ máy chiếu','','screen')}</div>
+      <div class="hc-row">${topic?'':(i>0?btn('prev','Ca trước','','left'):'')+tag((i+1)+' / '+a.length)+(i<a.length-1?btn('next','Ca tiếp','primary','right'):meeting().topic?btn('topic','Chuyên đề','primary'):'')}
+      ${topic?'':btn('note',signed(get(active))?'Xem kết quả':'Ghi ý kiến','soft','pen')}</div></div></div>`;
+    syncSlide();window.scrollTo(0,0);
+  }
+  function reset(){return;}
+  function changeDate(d){day=d;group='';active=null;open();}
+  async function move(id,step){
+    const arr=agenda(),c=get(id),other=arr[arr.indexOf(c)+step];if(!other)return;
+    const i=db.cases.indexOf(c),j=db.cases.indexOf(other);
+    [db.cases[i],db.cases[j]]=[other,c];if(await write())open();else [db.cases[i],db.cases[j]]=[c,other];
+  }
+  function act(action){
+    if(busy||expired)return;
+    const [a,id]=action.split(':'),c=get(active);
+    switch(a){
+      case 'refresh':if(live)live.reload(day,active);break;
+      case 'reset':reset();break;
+      case 'agenda':open();break;
+      case 'all':group='';open();break;
+      case 'today':changeDate(monday(today()));break;
+      case 'prevday':changeDate(addDays(day,-7));break;
+      case 'nextday':changeDate(addDays(day,7));break;
+      case 'up':move(id,-1);break;
+      case 'down':move(id,1);break;
+      case 'select':
+        if(mode==='agenda'&&get(id).day===day){active=+id;open();if(innerWidth<=760)root.querySelector('.hc-detail')?.scrollIntoView();}
+        else choose(get(id));
+        break;
+      case 'config':sessionEdit();break;
+      case 'note':case 'view':note(c);break;
+      case 'topic':slide(true);break;
+      case 'show':slide();break;
+      case 'separate':separate();break;
+      case 'prev':case 'next':{
+        const arr=visible(),i=arr.indexOf(c)+(a==='prev'?-1:1);
+        if(arr[i]){active=arr[i].id;slide();}break;
+      }
+      case 'edit':edit(c);break;
+      case 'again':{
+        const f=series(c.patient).reverse().find(t=>t.day>c.day&&!signed(t));
+        if(f)choose(f);else repeat(c,c.day<today()?monday(today()):next(c.day),open);
+        break;
+      }
+      case 'pick':pick();break;
+      case 'new':{
+        const patient=ids().find(p=>p.id===+id);
+        if(!patient){toast('Hồ sơ đã thay đổi. Vui lòng chọn lại.');pick();return;}
+        newCase(patient,pick);break;
+      }
+      case 'history':historyPage();break;
+      case 'drafts':historyPage('draft');break;
+      case 'series':historyPage('',+id);break;
+      case 'tasks':tasks();break;
+      case 'beds':beds();break;
+    }
+  }
+  root.addEventListener('click',e=>{
+    const el=e.target.closest('[data-hc]');
+    if(el){e.preventDefault();e.stopPropagation();act(el.dataset.hc);}
+  },events);
+  root.addEventListener('change',async e=>{
+    if(busy||expired)return;
+    const el=e.target;
+    if(el.id==='hc-day')changeDate(el.value);
+    if(el.id==='hc-group'){group=el.value;open();}
+    if(el.dataset.taskid){
+      const t=get(el.dataset.taskid).note.tasks[+el.dataset.index];t.done=el.checked;
+      if(await write())tasks();else {t.done=!el.checked;el.checked=t.done;}
+    }
+  },events);
+  document.addEventListener('keydown',e=>{
+    if(mode!=='slide')return;
+    if(e.key==='Escape')open();
+    else if(!chosenTopic&&['ArrowLeft','ArrowRight'].includes(e.key))act(e.key==='ArrowLeft'?'prev':'next');
+  },events);
+  function dispose(){
+    expired=true;lifetime.abort();
+    if(display&&!display.closed)display.close();
+    mode='closed';db=null;
+    root.hidden=true;root.inert=false;root.removeAttribute('aria-busy');root.replaceChildren();
+    document.body.classList.remove('hc-active');
+  }
+  window.addEventListener('pagehide',()=>{if(display&&!display.closed)display.close();},events);
+  function resume(d,id){if(d)day=d;active=id;open();}
+  return {open,pick,patient,badges,badge,link,dispose,resume};
+}
+
+  return createConference(live);
+};
+})();
+</script>
+<!-- hc3:end -->
 </head>
 <body>
 
+<div id="hc-root" hidden></div>
 <header class="top">
   <div>
     <h1 id="wardName">Khoa Ngoại – Bệnh viện An Bình</h1>
@@ -410,6 +1844,8 @@ button.stat:hover{border-color:var(--accent)}
     <span class="qwrap"><input id="q" type="search" placeholder="Tìm tên (không cần dấu), mã BN, phòng…" autocomplete="off"><div id="qres" hidden></div></span>
     <button class="btn primary big" data-act="new">+ Nhận bệnh</button>
     <button class="btn desk-only" data-act="importHis" title="Đọc file a.xls xuất từ phần mềm bệnh viện để thêm bệnh mới">Cập nhật bệnh mới</button>
+    <button class="btn primary" data-act="hcHome" id="hc-open" hidden>Hội chẩn ung thư</button>
+    <a id="hc-practice" class="btn" href="hoi-chan/HoiChan-UngThu-3.0.html" target="_blank" rel="noopener noreferrer" hidden>Hội chẩn ung thư · Tập huấn</a>
     <button class="btn" data-act="report">Báo cáo</button>
     <button class="btn" data-act="history">Lịch sử</button>
     <button class="btn" data-act="sv" title="Phân công người bệnh cho các nhóm sinh viên Y3 (chỉ quản trị viên)">Sinh viên Y3</button>
@@ -2659,7 +4095,7 @@ Z96.9|Sự có mặt của thiết bị/dụng cụ cấy ghép chức năng, kh
 
 /* ================= CẤU HÌNH CỐ ĐỊNH ================= */
 // Số phiên bản: đổi ở đây mỗi lần phát hành và ghi vào LICH-SU-PHIEN-BAN.md
-var VERSION = '2.9-thu3', VERSION_DATE = '01/12/2026';
+var VERSION = '3.0-thu1', VERSION_DATE = '16/12/2026';
 // Mở bằng liên kết có đuôi "#mau" = bản xem thử giao diện: tự nạp dữ liệu mẫu, không tự tải file sao lưu.
 // Bản xem thử lưu riêng (khóa ".mau"), không đụng tới dữ liệu thật của bản một máy trên cùng trình duyệt.
 var DEMO = location.hash === '#mau';
@@ -2988,6 +4424,147 @@ function signIn(id, pass) {
   });
 }
 // Sau khi có phiên đăng nhập: kiểm tra quyền vào khoa, tải sơ đồ, bắt đầu theo dõi thay đổi.
+/* hc3:connect */
+// Internal to the ward app. Never merge HC contents into ward_state or backups.
+var hcView = null, hcOwner = '', hcRevision = 0, hcBusy = false, hcTicket = 0;
+function hcPracticeURL(){
+  return (/\/phien-ban\/[^/]+\/[^/]+$/.test(location.pathname)?'../../':'')+'hoi-chan/HoiChan-UngThu-3.0.html';
+}
+function hcAllowed() {
+  return !!(cloud && !DEMO && session && session.uid && !session.mustChange && remoteVersion &&
+    !state.sample && $('login').hidden && (session.role === 'doctor' || session.role === 'admin'));
+}
+function hcButtons(){
+  $('hc-open').hidden=!hcAllowed();
+  $('hc-practice').hidden=!DEMO;
+  if(DEMO)$('hc-practice').href=hcPracticeURL();
+}
+function hcRelease(){
+  hcTicket++;
+  hcBusy = false;
+  if (hcView) hcView.dispose();
+  hcView=null;hcOwner='';hcRevision=0;
+  $('hc-root').hidden=true;
+  $('hc-root').textContent='';
+  document.body.classList.remove('hc-active');
+  $('hc-open').disabled=false;
+}
+function hcVisible(){return !!($('hc-root')&&!$('hc-root').hidden);}
+function hcInactive(reason){
+  hcRelease();
+  showModal(mhead('Hội chẩn ung thư')+'<div class="mbody"><p>'+esc(reason)+'</p>'+
+    '<p class="hint" style="margin:12px 0">Sơ đồ giường vẫn dùng bình thường. Không ghi phiếu thật vào bản tập huấn.</p>'+
+    '<a target="_blank" rel="noopener noreferrer" href="'+hcPracticeURL()+'">Mở bản tập huấn với ca giả</a></div>'+
+    '<div class="mfoot"><button class="btn" data-act="close">Đóng</button><button class="btn primary" data-act="hcHome">Thử lại</button></div>');
+}
+function hcTable(){
+  return '/rest/v1/hc_v3?id=eq.'+encodeURIComponent(WARD_ID)+'&select=id,version,data';
+}
+function hcValidRow(row){
+  if(!row || row.id!==WARD_ID || !Number.isSafeInteger(row.version)||row.version<1||!row.data)return false;
+  var d=row.data,day=/^\d{4}-\d{2}-\d{2}$/;
+  if(!Number.isSafeInteger(d.seq)||!Array.isArray(d.cases)||!d.sessions||Array.isArray(d.sessions))return false;
+  if(!Object.keys(d.sessions).every(function(k){
+    var s=d.sessions[k];
+    return day.test(k)&&s&&Number.isInteger(s.duration)&&/^\d\d:\d\d$/.test(s.time);
+  }))return false;
+  return d.cases.every(function(c){
+    return c&&Number.isSafeInteger(c.id)&&c.patient&&Number.isSafeInteger(c.patient.id)&&
+      day.test(c.day)&&Array.isArray(c.details)&&c.details.every(function(r){return r&&(!r.due||day.test(r.due));})&&
+      (!c.note||((!c.note.nextDay||day.test(c.note.nextDay))&&Array.isArray(c.note.tasks)&&c.note.tasks.every(function(t){return t&&(!t.due||day.test(t.due));})));
+  });
+}
+function hcLaunch(pid,day,chosen){
+  if(hcBusy||!hcAllowed())return;
+  if(dirty||pushing){toast('Đang lưu sơ đồ. Vui lòng chờ lưu xong rồi mở hội chẩn.');return;}
+  var owner=session.uid,token=++hcTicket;
+  var start=pid?patientById(pid):null;
+  var patientKey=start?JSON.stringify([start.id,start.hisCode,start.admittedAt,start.name]):null;
+  function alive(){return token===hcTicket&&hcAllowed()&&session.uid===owner;}
+  function problem(err){
+    if(!alive())return;
+    if(err.auth){signOut('Phiên đăng nhập đã hết hạn.');return;}
+    if(err.status===403){hcInactive('Tài khoản không còn quyền hội chẩn. Vui lòng kiểm tra lại phân quyền.');return;}
+    hcInactive(err.status===404?'Bảng hội chẩn chưa được kích hoạt trên máy chủ. Quản trị viên cần thiết lập phần hội chẩn trên Supabase.':'Chưa tải được phiên hội chẩn. Kiểm tra kết nối rồi thử lại.');
+  }
+  hcBusy=true;
+  $('hc-open').disabled=true;
+  if(hcView){hcView.dispose();hcView=null;}
+  closeModal();
+  toast('Đang mở hội chẩn…');
+  Promise.all([api('GET',hcTable()),api('POST','/rest/v1/rpc/hc_v3_team',{})]).then(function(results){
+    if(!alive())return;
+    var row=(results[0]||[])[0],team=results[1],p=pid?patientById(pid):null;
+    if(!hcValidRow(row)||!Array.isArray(team)||!team.some(function(t){return t.user_id===owner;})){
+      hcInactive('Máy chủ chưa cấp quyền hoặc dữ liệu hội chẩn chưa sẵn sàng.');return;
+    }
+    if(pid&&(!p||JSON.stringify([p.id,p.hisCode,p.admittedAt,p.name])!==patientKey)){
+      toast('Hồ sơ đã thay đổi. Hãy chọn lại người bệnh trên giường.');return;
+    }
+    hcOwner=owner;hcRevision=row.version;
+    function saveHC(expected,data){
+      if(!alive()||hcOwner!==owner||expected!==hcRevision)return Promise.resolve(null);
+      return api('PATCH',hcTable()+'&version=eq.'+expected,{data:data},{Prefer:'return=representation'}).then(function(rows){
+        if(!alive())return null;
+        var result=(rows||[])[0];
+        if(!hcValidRow(result)||result.version!==expected+1){
+          alert('Chưa xác nhận lưu. Có thể một máy khác đã cập nhật phiếu. Quay lại và bấm Tải lại dữ liệu để đối chiếu trước khi nhập tiếp.');
+          return null;
+        }
+        hcRevision=result.version;
+        return result;
+      }).catch(function(err){
+        if(!alive())return null;
+        if(err.auth){signOut('Phiên đăng nhập đã hết hạn.');return null;}
+        if(err.status===403){
+          alert('Máy chủ từ chối thay đổi. Hãy kiểm tra lại vai trò, người chủ trì và trạng thái phiếu.');return null;
+        }
+        alert(err.network?'Mất kết nối nên chưa xác nhận được lần lưu. Nội dung vẫn ở trên màn hình. Kiểm tra mạng rồi thử lại.':
+          'Máy chủ chưa nhận thay đổi. Kiểm tra lại ngày họp, thông tin người bệnh, phân công và phiên bản mới nhất.');
+        return null;
+      });
+    }
+    hcView=window.ABConference({
+      live:{team:team,row:row,uid:owner,name:session.name,ward:function(){return state;},write:saveHC,
+        back:function(id){hcRelease();render();if(id&&patientById(id))openPatient(id);},
+        reload:function(d,id){hcLaunch(null,d,id);}},
+      $:$,esc:esc,today:today,addDays:addDays,weekday:weekday,fmtDate:fmtDate,fold:fold,pad:pad,nowStamp:nowStamp,
+      GENDER:GENDER,patientById:patientById,toast:toast
+    });
+    if($('hoa'))hoaHide(true);
+    $('toast').hidden=true;
+    if(pid)hcView.patient(pid);else hcView.resume(day,chosen);
+  }).catch(problem).then(function(){
+    if(token===hcTicket){hcBusy=false;$('hc-open').disabled=false;}
+  });
+}
+// Revoke the active view on logout, browser restore or role changes. Do not
+// poll the full conference store in the background or overwrite an open form.
+window.addEventListener('pagehide',hcRelease);
+window.addEventListener('storage',function(e){
+  if((!hcView&&!hcBusy)||!cloud||!session||e.key!==SESSION_KEY)return;
+  var next;
+  try{next=JSON.parse(e.newValue);}catch(_){}
+  if(!next||next.uid!==session.uid){hcRelease();location.reload();}
+});
+function hcVerifyAccess(){
+  if(!hcView||!hcAllowed()||document.hidden)return;
+  var token=hcTicket;
+  api('GET','/rest/v1/hc_v3?id=eq.'+encodeURIComponent(WARD_ID)+'&select=version').then(function(rows){
+    if(token!==hcTicket||!hcView)return;
+    if(!rows||!rows.length){hcInactive('Quyền truy cập đã thay đổi. Vui lòng đăng nhập lại.');return;}
+    var status=$('hc-status');
+    if(status&&rows[0].version>hcRevision)status.textContent='Có thay đổi từ máy khác. Tải lại sau khi kiểm tra phần đang nhập.';
+  }).catch(function(err){
+    if(token!==hcTicket)return;
+    if(err.auth)signOut('Phiên đăng nhập đã hết hạn.');
+    else if(err.status===403)hcInactive('Tài khoản không còn quyền hội chẩn.');
+  });
+}
+setInterval(hcVerifyAccess,30000);
+document.addEventListener('visibilitychange',hcVerifyAccess);
+
+/* hc3:done */
 function startCloud() {
   return api('GET', '/rest/v1/staff?select=full_name,role,login_id,must_change,active&user_id=eq.' + encodeURIComponent(session.uid)).then(function (rows) {
     if (!rows || !rows.length) return stop('Tài khoản này chưa được cấp quyền vào khoa. Xin báo quản trị viên.');
@@ -3018,6 +4595,7 @@ function startCloud() {
   function stop(msg) { signOut(msg); var e = new Error(msg); e.handled = true; throw e; }
 }
 function signOut(msg) {
+  hcRelease();
   var tok = session && session.access, email = session && session.email;
   if (tok) http('POST', '/auth/v1/logout', null, tok).catch(function () {});
   var shown = session && (session.loginId || session.email);
@@ -3153,6 +4731,7 @@ function submitPwChange() {
   fn('doi-mat-khau', {password: a}).then(function () {
     session.mustChange = false; saveSession();
     $('pwbox').hidden = true; toast('Đã đổi mật khẩu.');
+    hcButtons();
   }).catch(function (e) {
     $('p_btn').disabled = false;
     if (e.auth) signOut('Phiên đăng nhập đã hết hạn, xin đăng nhập lại.');
@@ -3602,6 +5181,7 @@ function backFromSurgery(pid) {
 /* ================= VẼ MÀN HÌNH CHÍNH ================= */
 function render() {
   $('wardName').textContent = state.ward;
+  hcButtons();
   document.title = 'Xếp giường – ' + state.ward;
   $('userBox').innerHTML = cloud && session && session.name
     ? '<span class="who">' + esc(session.name) + ' <small>· ' + (ROLE_NAMES[session.role] || '') + '</small></span>' +
@@ -4188,6 +5768,7 @@ function openPatient(pid) {
     row('Ngày vào khoa', fmtDate(p.admittedAt) + (p.admitTime ? ' lúc ' + p.admitTime : '') + ' (ngày thứ ' + dayN(p.admittedAt) + ')') +
     (stayDay(p) > STAY_LONG ? row('Sơ kết 15 ngày', skCell(p, can('sk15'))) : '') +
     row('Nhận từ', esc(labelOf(SOURCES, p.src) || '—') + (p.srcDept ? ' – ' + esc(p.srcDept) : '')) +
+    (hcAllowed() ? row('Hội chẩn', '<button class="btn primary" data-act="hcPatient" data-pid="' + p.id + '">Hội chẩn ung thư</button>') : '') +
     row('Mã bệnh nhân', esc(p.hisCode || '— (chưa có, nhập tay)')) +
     (twinsOf(p).length ? row('Trùng họ tên', '<span class="chip warn">đối chiếu mã</span> ' + twinsOf(p).map(function (x) {
       return esc(placeOf(x)) + (x.hisCode ? ' (mã ' + esc(x.hisCode) + ')' : ' (chưa có mã)'); }).join('; ') + ' <button class="btn small" data-act="dupView">Rà soát</button>') : '') +
@@ -6458,6 +8039,7 @@ function hoaConfetti(cv) {
   hoaRaf = requestAnimationFrame(step);
 }
 function hoaShow() {
+  if(hcVisible())return;
   hoaHide(true);
   hoaLast = Date.now();
   var k = hoaKind() || '2010', y = leYear(), w = k === '2010' ? HOA_WISHES : LE_WISH[k];
@@ -6980,6 +8562,7 @@ var NEWS = {id: 'mo-nham', from: '2026-11-10', days: 7};
 var newsMem = {};   // phòng khi trình duyệt chặn localStorage: trong phiên này cũng chỉ hiện một lần mỗi ngày
 function newsUntil() { var a = NEWS.from.split('-'); return ymd(new Date(+a[0], +a[1] - 1, +a[2] + NEWS.days - 1)); }
 function newsCheck() {
+  if(hcVisible())return;
   var t = today();
   if (t < NEWS.from || t > newsUntil() || !can('opCancel')) return;   // chỉ điều dưỡng, điều dưỡng trưởng, quản trị
   if (cloud && !(session && session.uid && remoteVersion)) return;    // chưa đăng nhập xong
@@ -7015,6 +8598,7 @@ function newsShow() {
 /* ================= SỰ KIỆN ================= */
 document.addEventListener('click', function (e) {
   var eye = e.target.closest ? e.target.closest('[data-eye]') : null;
+  if(e.target.closest&&e.target.closest('#hc-root'))return;
   if (eye) { togglePw(eye); return; }
   if (qOpen && !(e.target.closest && e.target.closest('.qwrap'))) { qOpen = false; renderSearch(); }
   if (!(e.target.closest && e.target.closest('.icdwrap'))) icdHide();
@@ -7022,6 +8606,7 @@ document.addEventListener('click', function (e) {
   if (!el) return;
   var d = el.dataset, p;
   if (GUARDED.indexOf(d.act) >= 0 && !can(d.act)) { toast('Tài khoản ' + (ROLE_NAMES[myRole()] || '') + ' không được làm việc này.'); return; }
+  if (d.act==='hcHome'||d.act==='hcPatient') {hcLaunch(d.act==='hcPatient'?+d.pid:null);return;}
   hoaMaybe(d.act);
   switch (d.act) {
     case 'hoa': hoaShow(); break;
@@ -7184,6 +8769,7 @@ document.addEventListener('input', function (e) {
 });
 window.addEventListener('beforeunload', function () { if (shift.ops.length) repFlush(); });
 document.addEventListener('keydown', function (e) {
+  if(hcVisible())return;
   if (e.target && e.target.id === 'f_dx' && icdKey(e)) return;
   if (e.key !== 'Escape') return;
   if ($('hoa')) hoaHide();

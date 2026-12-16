@@ -1,0 +1,413 @@
+'use strict';
+// Browser integration test for #chung. Synthetic accounts and data only.
+// From repo root: node hoi-chan/chung/live.test.cjs (Playwright and Chrome).
+// Add --pglite to run the HC requests under PostgreSQL policies and triggers
+// using @electric-sql/pglite in memory. Both modes block all real HTTP traffic.
+// No test server: serve local assets via Playwright, mock every HTTP response
+// and reject unexpected requests. Never use route.continue() or route.fetch().
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+const root = path.resolve(__dirname, '../..');
+const host = 'https://hc-test.invalid';
+const file = '/XepGiuong_KhoaNgoai.html';
+const entry = host + file + '#chung';
+const ward = 'khoa-ngoai';
+const day = '2027-01-11'; // Monday following Sunday 10 January.
+const question = 'QA-HC-001 Đối chiếu vị trí trên phim và báo cáo mẫu?';
+const changed = 'QA-HC-002 Bổ sung kết quả giả định sau khi kết nối lại.';
+const actors = {
+  doctor: {role:'doctor', user_id:'11111111-1111-4111-8111-111111111111', full_name:'BS Thử Một'},
+  scribe: {role:'doctor', user_id:'22222222-2222-4222-8222-222222222222', full_name:'BS Thử Hai'},
+  nurse: {role:'nurse', user_id:'33333333-3333-4333-8333-333333333333', full_name:'ĐD Thử Ba'}
+};
+const team = [actors.doctor, actors.scribe].map(({user_id, full_name}) => ({user_id, full_name}));
+const patient = {id:87, name:'Bệnh Nhân Giả QA', gender:'M', yob:1965, hisCode:'999000087',
+  admittedAt:'2027-01-08', admitTime:'09:30', room:'618', bed:1, spec:'TH',
+  doctor:actors.doctor.full_name, dx:'U trực tràng', want:0, src:'PK', note:''};
+const wardData = {version:2, patients:[patient], doctors:team.map(x=>x.full_name), seq:88, autoFile:false};
+const row = {id:ward, data:{seq:1,cases:[],sessions:{}}, version:1};
+let sql;
+async function startPostgres(){
+  const {PGlite}=require('@electric-sql/pglite');
+  const db=new PGlite();
+  const ddl=name=>fs.readFileSync(path.join(root,'supabase',name+'.sql'),'utf8');
+  await db.exec(
+    "create role anon; create role authenticated; create role service_role bypassrls;"+
+    "create schema auth; create table auth.users(id uuid primary key);"+
+    "create function auth.uid() returns uuid language sql stable as $$"+
+    "select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;"+
+    "grant usage on schema auth to authenticated, anon;"
+  );
+  await db.exec(ddl('thiet-lap'));
+  for(const person of Object.values(actors)){
+    await db.query('insert into auth.users values ($1)',[person.user_id]);
+    await db.query('insert into public.staff(user_id,full_name,role,active,must_change) values ($1,$2,$3,true,false)',
+      [person.user_id,person.full_name,person.role]);
+  }
+  await db.query('insert into public.ward_state(id,data) values ($1,$2::jsonb)',[ward,JSON.stringify(wardData)]);
+  const wardSnapshot=async()=>(await db.query('select * from public.ward_state')).rows;
+  const before=await wardSnapshot();
+  await db.exec(ddl('hoi-chan-3'));
+  // Role and identity apply to one request, including concurrent GET + team RPC.
+  const asUser=(actor,stmt,params=[])=>db.transaction(async tx=>{
+    await tx.query("select set_config('request.jwt.claim.sub',$1,true)",[actor.user_id]);
+    await tx.exec('set local role authenticated');
+    return (await tx.query(stmt,params)).rows;
+  });
+  const read=actor=>asUser(actor,'select * from public.hc_v3 where id=$1',[ward]);
+  const patch=(actor,expected,data)=>asUser(actor,'update public.hc_v3 set data=$1::jsonb where id=$2 and version=$3 returning *',
+    [JSON.stringify(data),ward,expected]);
+  assert.deepEqual(await read(actors.doctor),[row]);
+  assert.deepEqual(await read(actors.nurse),[]);
+  return {
+    read,patch,
+    team:actor=>asUser(actor,'select * from public.hc_v3_team()'),
+    async verify(){
+      assert.deepEqual(await wardSnapshot(),before,'Original ward changed in SQL');
+      assert.deepEqual(await read(actors.doctor),[row]);
+      const audit=(await db.query('select version,actor from private.hc_v3_audit order by version')).rows;
+      const expected=['doctor','doctor','scribe','doctor','scribe','doctor'];
+      assert.deepEqual(audit,expected.map((who,i)=>({version:i+2,actor:actors[who].user_id})));
+      console.log('PASS: PostgreSQL stored the signed UI record; actor/version audit, triggered updates and ward snapshot verified.');
+    },
+    close:()=>db.close()
+  };
+}
+const config = /var CLOUD_DEFAULT\s*=\s*\{[^\n]*?\};/;
+const raw = fs.readFileSync(path.join(root,file.slice(1)),'utf8');
+assert.match(raw,config,'Missing CLOUD_DEFAULT. Review mocking before running.');
+const html = raw.replace(config,"var CLOUD_DEFAULT = {url: '"+host+"', key: 'mock-publishable-only'};");
+const log = [], errors = [], dialogs = [];
+let rejectNext = '', moduleReady=true, step = 'initialize';
+function mark(name) { step=name; console.log(name); }
+function count(pathname,method) {
+  return log.filter(x=>x.pathname===pathname && (!method || x.method===method)).length;
+}
+const HC='/rest/v1/hc_v3', TEAM='/rest/v1/rpc/hc_v3_team', WARD='/rest/v1/ward_state';
+const hcReads=()=>count(HC,'GET')+count(TEAM);
+const offlineGuard = async route => {
+  const req=route.request(), url=new URL(req.url()), method=req.method();
+  const {pathname}=url, params=url.searchParams, headers=req.headers();
+  const json=(value,status=200)=>route.fulfill({status,json:value});
+  log.push({pathname,method});
+  try {
+    assert.equal(url.origin,host,'Attempted request outside isolated test origin');
+    if(method==='GET' && pathname===file)
+      return route.fulfill({contentType:'text/html; charset=utf-8',body:html});
+    if(method==='GET' && /^\/hoi-chan\/(?:chung\/)?[\w.-]+\.(js|css)$/.test(pathname))
+      return route.fulfill({path:path.join(root,pathname.slice(1))});
+    if(method==='GET' && ['/phien-ban.txt','/favicon.ico'].includes(pathname))
+      return route.fulfill({status:204});
+    if(method==='POST' && pathname==='/auth/v1/token'){
+      assert.equal(params.get('grant_type'),'password');
+      const {email,password}=req.postDataJSON();
+      assert.equal(password,'mock-only');
+      const who=email.split('@')[0], actor=actors[who];
+      assert.ok(actor,'Unknown mock account');
+      return json({access_token:'mock-'+who,refresh_token:'local-mock-only',
+        expires_in:3600,user:{id:actor.user_id,email}});
+    }
+    const who=(headers.authorization||'').replace(/^Bearer mock-/,'');
+    const actor=actors[who];
+    assert.ok(actor,'Request without a mock account');
+    if(method==='POST' && pathname==='/auth/v1/logout')return json({});
+    if(method==='GET' && pathname==='/rest/v1/staff'){
+      assert.equal(params.get('user_id'),'eq.'+actor.user_id);
+      return json([{...actor,login_id:who,active:true,must_change:false}]);
+    }
+    if(pathname===WARD){
+      assert.equal(method,'GET','Conference activity attempted to change the ward');
+      assert.equal(params.get('id'),'eq.'+ward);
+      return json([{id:ward,data:wardData,version:4}]);
+    }
+    if(pathname===TEAM || pathname===HC)assert.equal(actor.role,'doctor','Nurse attempted an HC request');
+    if(!moduleReady && (pathname===TEAM || pathname===HC))return json({message:'Optional module not installed'},404);
+    if(pathname===TEAM && method==='POST')return json(sql?await sql.team(actor):team);
+    if(pathname===HC && method==='GET'){
+      assert.equal(params.get('id'),'eq.'+ward);
+      return json(sql?await sql.read(actor):[row]);
+    }
+    if(pathname===HC && method==='PATCH'){
+      assert.equal(params.get('id'),'eq.'+ward);
+      assert.match(headers.prefer||'',/return=representation/);
+      assert.match(params.get('version')||'',/^eq\.\d+$/,'Missing optimistic version');
+      const body=req.postDataJSON();
+      assert.ok(body.data && Array.isArray(body.data.cases) && body.data.sessions);
+      assert.ok(!body.data.rooms && !body.data.patients,'Unexpected ward payload');
+      const fault=rejectNext; rejectNext='';
+      if(fault==='offline')return route.abort('internetdisconnected');
+      if(sql){
+        const expected=Number(params.get('version').slice(3));
+        if(fault==='conflict'){
+          // A second session performs a no-op save, advancing the SQL version.
+          const [newer]=await sql.patch(actors.scribe,row.version,row.data);
+          assert.equal(newer.version,row.version+1);
+          Object.assign(row,newer);
+        }
+        const saved=await sql.patch(actor,expected,body.data);
+        if(fault==='conflict')assert.deepEqual(saved,[]);
+        else {
+          assert.deepEqual(saved,[{id:ward,data:body.data,version:expected+1}]);
+          Object.assign(row,saved[0]);
+        }
+        return json(saved);
+      }
+      if(fault==='conflict')row.version++;
+      if(params.get('version')!=='eq.'+row.version)return json([]);
+      row.version++; row.data=body.data;
+      return json([row]);
+    }
+    assert.fail('Unexpected '+method+' '+pathname);
+  }catch(err){
+    errors.push(err.message);
+    return route.abort('blockedbyclient');
+  }
+};
+
+(async()=>{
+  const browser=await chromium.launch({channel:process.env.TEST_BROWSER||'chrome',headless:true,
+    args:['--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND']});
+  const ctx=await browser.newContext({serviceWorkers:'block',locale:'vi-VN',
+    timezoneId:'Asia/Ho_Chi_Minh',viewport:{width:1320,height:900}});
+  await ctx.route('**/*',offlineGuard);
+  if (ctx.routeWebSocket) await ctx.routeWebSocket('**/*',socket=>{
+    errors.push('Unexpected WebSocket'); return socket.close();
+  });
+  await ctx.addInitScript(()=>{
+    // Track transient writes too, even when the key is removed before reload.
+    window.qaLeaks=[];
+    const set=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(k,v){
+      if(/QA-HC-|999000087|anbinh\.hc3\.sandbox|hc_v3|"cases"\s*:/.test(k+' '+v))
+        window.qaLeaks.push(k);
+      return set.apply(this,arguments);
+    };
+  });
+  const page=await ctx.newPage();
+  page.setDefaultTimeout(4500);
+  page.on('pageerror',err=>errors.push(err.message));
+  page.on('dialog',async d=>{
+    dialogs.push(d.message());
+    if(d.type()==='confirm' && !/Đăng xuất/i.test(d.message()))await d.dismiss();
+    else await d.accept();
+  });
+  const $=s=>page.locator(s);
+  const hc=s=>$('#hc-root '+s);
+  const fire=a=>hc('[data-hc="'+a+'"]').first().click();
+  const field=n=>hc('[name="'+n+'"]');
+  const bed=$('.bed[data-act="patient"][data-pid="87"]');
+  const home=$('#hc-open[data-act="hcHome"]');
+  const request=$('[data-act="hcPatient"][data-pid="87"]');
+  async function clean(){
+    const leaks=await page.evaluate(()=>[...window.qaLeaks,...[localStorage,sessionStorage].flatMap(store=>
+      Object.keys(store).filter(k=>/QA-HC-|999000087|anbinh\.hc3\.sandbox|hc_v3|"cases"\s*:/.test(k+' '+store.getItem(k))))]);
+    assert.deepEqual(leaks,[],'HC data written to browser storage');
+    assert.equal(count(WARD),count(WARD,'GET'),'Ward state was changed');
+    assert.deepEqual(errors,[]);
+  }
+  async function login(who){
+    await $('#login').waitFor();
+    await $('#l_email').fill(who); await $('#l_pass').fill('mock-only');
+    await $('#l_btn').click();
+    await bed.waitFor();
+    await $('#login').waitFor({state:'hidden'});
+  }
+  async function logout(){
+    await $('[data-act="logout"]').click();
+    await $('#login').waitFor();
+    assert.equal(await $('#hc-root').isVisible(),false);
+    assert.equal(await home.isVisible(),false);
+    assert.equal(await bed.count(),0);
+    assert.doesNotMatch(await page.evaluate(()=>document.querySelector('#hc-root')?.textContent||''),/QA-HC-|999000087/);
+    await clean();
+  }
+  async function openSaved(){
+    await home.click();
+    await hc('.hc-detail').waitFor();
+    assert.equal(await hc('#hc-day').inputValue(),day);
+    assert.equal(await hc('.hc-casebtn').count(),1);
+    assert.equal(await hc('[data-hc="reset"]').count(),0);
+    assert.ok((await hc('.hc-question').innerText()).includes(row.data.cases[0].question));
+  }
+  const send=()=>hc('.hcf-send').click();
+  const confirm=async()=>{await field('identityConfirmed').check();};
+  try{
+    if(process.argv.includes('--pglite'))sql=await startPostgres();
+    await page.clock.setFixedTime(new Date('2027-01-10T07:00:00+07:00'));
+    mark('01. Sign in with mocked doctor and register from ward record');
+    await page.goto(entry);
+    await $('#login').waitFor();
+    assert.equal(hcReads(),0);
+    await login('doctor');
+    await home.waitFor();
+    await bed.click(); await request.click();
+    await hc('.hcf').waitFor();
+    assert.ok((await hc('.hcf').textContent()).includes(patient.name));
+    assert.equal(await field('day').inputValue(),day);
+    assert.equal(await field('disease').inputValue(),patient.dx);
+    assert.equal(await field('doctor').inputValue(),patient.doctor);
+    await field('question').fill(question);
+    assert.equal(await field('identityConfirmed').isChecked(),false);
+    await send();
+    assert.equal(count(HC,'PATCH'),0,'Must check patient identity first');
+    await confirm();await send();
+    await hc('.hc-detail').waitFor();
+    assert.equal(count(HC,'PATCH'),1);
+    assert.equal(row.version,2);assert.equal(row.data.cases.length,1);
+    const saved=row.data.cases[0];
+    assert.equal(saved.patient.id,patient.id);
+    assert.equal(saved.patient.hisCode,patient.hisCode);
+    assert.equal(saved.requestedBy,actors.doctor.user_id);
+    assert.equal(saved.question,question);assert.equal(saved.day,day);
+    assert.equal(saved.status,'ready'); assert.ok(count(HC,'GET')>0);
+    await clean();
+    mark('02. Reload from server, keep a single request, check 90-minute meeting');
+    const prevReads=count(HC,'GET');
+    await page.reload(); await bed.waitFor();await openSaved();
+    assert.ok(count(HC,'GET')>prevReads);
+    assert.match(await $('#hc-root').innerText(),/90 phút/);
+    await fire('beds');await bed.click();await request.click();
+    await hc('.hc-detail').waitFor();
+    assert.equal(row.data.cases.length,1);
+    await clean();
+    mark('03. Failed save preserves editing text, retry succeeds');
+    await fire('edit');await field('question').fill(changed);await confirm();
+    rejectNext='offline';
+    const failure=page.waitForEvent('requestfailed',req=>req.method()==='PATCH'&&new URL(req.url()).pathname===HC);
+    await send();await failure;
+    await page.waitForFunction(()=>!document.querySelector('.hcf-send')?.disabled);
+    assert.equal(await field('question').inputValue(),changed);
+    assert.equal(row.version,2);assert.equal(row.data.cases[0].question,question);
+    await clean();await send();
+    await hc('.hc-detail').waitFor();
+    assert.equal(row.version,3);assert.equal(row.data.cases[0].question,changed);
+    assert.equal(row.data.cases.length,1);
+    await clean();
+    mark('04. Conflict must not blindly retry on a newer version');
+    await fire('edit');await field('question').fill('QA-HC-003 Mẫu xung đột.');await confirm();
+    rejectNext='conflict';
+    const conflict=page.waitForResponse(res=>res.request().method()==='PATCH' && new URL(res.url()).pathname===HC);
+    await send();await conflict;
+    await page.waitForFunction(()=>!document.querySelector('.hcf-send')?.disabled);
+    assert.equal(row.version,4);assert.equal(row.data.cases[0].question,changed);
+    await clean();
+    await page.reload();await bed.waitFor();await openSaved();
+    assert.equal(count(HC,'PATCH'),4);
+    assert.ok(count(TEAM)>0,'Missing staff directory query');
+    await fire('beds');await logout();
+    mark('05. Nurse and signed-out users cannot access conference data');
+    const before=hcReads();
+    await login('nurse');
+    assert.equal(await home.isVisible(),false);
+    await bed.click();await $('#modal').waitFor();
+    assert.equal(await request.isVisible(),false);
+    assert.equal(await $('.hc-bed:visible').count(),0);
+    await $('#modal [data-act="close"]').first().click();
+    await logout();
+    assert.equal(before,hcReads(),'Unexpected conference reads for nurse or signed-out visitor');
+    assert.equal(count('/auth/v1/logout','POST'),2);
+    await clean();
+    mark('06. Optional tables absent: no fallback to demo storage, ward still available');
+    moduleReady=false;
+    await login('doctor');await home.click();
+    await $('#modal [data-act="hcHome"]').waitFor();
+    assert.match(await $('#modal').innerText(),/chưa được kích hoạt/i);
+    assert.equal(await $('#hc-root').isVisible(),false);
+    await $('#modal [data-act="close"]').first().click();
+    await bed.click();await request.click();
+    await $('#modal [data-act="hcHome"]').waitFor();
+    assert.equal(count(HC,'PATCH'),4);
+    await clean();
+    moduleReady=true;
+    await $('#modal [data-act="hcHome"]').click();
+    await hc('.hc-detail').waitFor();
+    mark('07. Configure paired doctor identities and a 15-minute topic');
+    await fire('config');
+    const saveMeeting=()=>hc('.hc-settings button.primary').click();
+    const topic='Chuyên đề đối chiếu vị trí mẫu';
+    for(const fieldName of ['chairId','scribeId']){
+      const values=await field(fieldName).locator('option').evaluateAll(els=>els.filter(e=>e.value).map(e=>[e.value,e.label]));
+      assert.deepEqual(values.sort(),team.map(t=>[t.user_id,t.full_name]).sort());
+      await field(fieldName).selectOption(actors.doctor.user_id);
+    }
+    await saveMeeting();
+    assert.match(dialogs.at(-1),/hai người khác nhau/);
+    assert.equal(count(HC,'PATCH'),4);
+    await field('scribeId').selectOption(actors.scribe.user_id);
+    await field('topic').fill(topic);
+    await field('speaker').fill(actors.scribe.full_name);
+    await saveMeeting();
+    await hc('.hc-detail').waitFor();
+    const session=row.data.sessions[day];
+    assert.equal(session.duration,90);
+    assert.equal(session.time,'07:30');
+    assert.equal(session.chairId,actors.doctor.user_id);
+    assert.equal(session.chair,actors.doctor.full_name);
+    assert.equal(session.scribeId,actors.scribe.user_id);
+    assert.equal(session.scribe,actors.scribe.full_name);
+    assert.equal(session.topic,topic);
+    await hc('.hc-plan summary').click();
+    const plan=await hc('.hc-plan').innerText();
+    for(const slot of ['07:30–07:40','07:40–08:35','08:35–08:50','08:50–09:00'])assert.ok(plan.includes(slot));
+    await fire('beds');await logout();
+    mark('08. Scribe saves draft but cannot sign. Separate projection omits identifiers and notes');
+    await login('scribe');await openSaved();
+    await fire('show');
+    await hc('.hc-slidebody').waitFor();
+    const projection=await hc('.hc-project').innerText();
+    assert.ok(projection.includes(changed));
+    assert.doesNotMatch(projection,/999000087|Bệnh Nhân Giả QA|DỮ LIỆU GIẢ/);
+    await fire('topic');assert.ok((await hc('.hc-talk').innerText()).includes(topic));
+    await fire('agenda');await fire('show');
+    const popup=page.waitForEvent('popup');
+    await fire('separate');
+    const projectionPage=await popup;
+    const external=projectionPage.locator('#hc-root');
+    await projectionPage.locator('.hc-slidebody').waitFor();
+    assert.ok((await external.innerText()).includes(changed));
+    await fire('note');
+    const conclusion='QA-HC-004 Ý kiến thư ký chỉ có trên máy chính';
+    await field('conclusion').fill(conclusion);
+    await hc('[data-preview]').click();
+    await hc('.hcn-preview').waitFor();
+    assert.equal(await hc('[data-final]').count(),0);
+    assert.doesNotMatch(await external.innerText(),/QA-HC-004|999000087|Bệnh Nhân Giả QA/);
+    await hc('[data-preview-draft]').click();
+    await hc('.hc-detail').waitFor();
+    assert.equal(row.data.cases[0].note.final,false);
+    assert.equal(row.data.cases[0].note.recordedBy,actors.scribe.user_id);
+    assert.equal(row.data.cases[0].note.conclusion,conclusion);
+    const closed=projectionPage.waitForEvent('close');
+    await fire('beds');await closed;await logout();
+    mark('09. Chair verifies, signs and locks the meeting assignments');
+    await login('doctor');await openSaved();await fire('note');
+    assert.equal(await field('conclusion').inputValue(),conclusion);
+    await hc('[data-preview]').click();
+    const final=hc('[data-final]');
+    await final.waitFor();
+    assert.ok(await final.isDisabled());
+    await hc('.hcn-preview input[type=checkbox]').check();
+    await final.click();
+    await hc('.hc-result').waitFor();
+    const signed=row.data.cases[0].note;
+    assert.equal(signed.final,true);
+    assert.equal(signed.chairId,actors.doctor.user_id);
+    assert.equal(signed.scribeId,actors.scribe.user_id);
+    assert.equal(signed.conclusion,conclusion);
+    await fire('config');await hc('.hc-settings').waitFor();
+    assert.equal(await field('chairId').count(),0);
+    assert.equal(await field('scribeId').count(),0);
+    await fire('agenda');await fire('beds');await logout();
+    assert.equal(count(HC,'PATCH'),7);
+    await clean();
+    if(sql)await sql.verify();
+    console.log('PASS: #chung, doctor, nurse, persistence, optimistic saves, network failure, logout, storage isolation.');
+  }catch(err){
+    console.error('FAIL',step,err,errors,dialogs,log.slice(-15));
+    console.error((await page.locator('body').innerText()).slice(0,650));
+    process.exitCode=1;
+  }finally{await browser.close();if(sql)await sql.close();}
+})().catch(err=>{console.error(err); process.exitCode=1;});

@@ -84,6 +84,8 @@
 #hc-root .hcn button.hcn-primary { color: white; background: var(--note-color); border-color: var(--note-color); }
 #hc-root .hcn button.hcn-primary:hover:not(:disabled) { background: #075446; }
 #hc-root .hcn button:disabled { cursor: default; opacity: .55; }
+#hc-root .hcn .hcn-message { color: #754b00; font-size: 13px; font-weight: 600; margin-top: 6px; }
+#hc-root .hcn[aria-busy=true] :disabled { cursor: progress; }
 #hc-root .hcn dl { display: grid; grid-template-columns: 170px 1fr; margin: 12px 0 16px; }
 #hc-root .hcn dt, #hc-root .hcn dd { padding: 8px 0; border-bottom: 1px solid var(--note-stroke); margin: 0; white-space: pre-wrap; }
 #hc-root .hcn dt { font-weight: 600; }
