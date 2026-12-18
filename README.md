@@ -1,6 +1,6 @@
 # Sơ đồ xếp giường – Khoa Ngoại
 
-**Hội chẩn ung thư 3.0** đã được kích hoạt trên bản dùng chung của khoa. Bác sĩ và quản trị viên mở từ thanh công cụ hoặc hồ sơ người bệnh. Xem [hướng dẫn hội chẩn](hoi-chan/chung/README.md) hoặc [bản tập huấn chỉ chứa ca giả](https://drlekimlong-svg.github.io/xep-giuong-khoa-ngoai/hoi-chan/HoiChan-UngThu-3.0.html).
+**Hội chẩn ung thư 3.1** cho phép quét chữ in từ camera hoặc ảnh ngay tại từng ô kết quả. Bác sĩ và quản trị viên mở từ hồ sơ người bệnh hoặc thanh công cụ. [Thử trên điện thoại với ca giả](https://drlekimlong-svg.github.io/xep-giuong-khoa-ngoai/hoi-chan/quet-chu.html) · [Hướng dẫn hội chẩn](hoi-chan/chung/README.md).
 
 Công cụ giúp điều dưỡng xếp giường cho người bệnh Tiêu hóa và Niệu theo khu, theo giới và theo loại phòng, tự nhắc chuyển phòng khi có giường phù hợp, và in danh sách người bệnh mỗi ngày.
 
@@ -16,7 +16,7 @@ Lịch sử các phiên bản: [LICH-SU-PHIEN-BAN.md](LICH-SU-PHIEN-BAN.md).
 
 ## Dữ liệu nằm ở đâu
 
-Toàn bộ chương trình là một file `XepGiuong_KhoaNgoai.html`. Kho này chỉ chứa chương trình, không chứa dữ liệu người bệnh.
+Sơ đồ giường chạy từ tệp `XepGiuong_KhoaNgoai.html`. Khi quét chữ trên web, trang tải thêm bộ đọc tiếng Việt trong `hoi-chan/ocr/v31/`. Kho mã không chứa hồ sơ người bệnh thật.
 
 - **Bản một máy và bản xem thử:** những gì nhập vào chỉ được lưu trong trình duyệt của chính máy đang dùng và không gửi đi đâu.
 - **Bản dùng chung:** dữ liệu nằm trong một dự án Supabase của khoa và chỉ đọc, ghi được sau khi đăng nhập bằng tài khoản được cấp quyền. Địa chỉ dự án và khóa trong mã nguồn là khóa công khai; quyền truy cập do quy tắc trong `supabase/thiet-lap.sql` quyết định.

@@ -49,7 +49,8 @@ shared=reduceShared(shared,'    if(volatile)return true;','  const get=id=>','  
 shared=reduceShared(shared,'  function reset(){','  function changeDate','  function reset(){return;}\n');
 shared=shared.replace("key='anbinh.hc3.sandbox.meetings', ",'');
 const liveForm=reduceShared(form,'  function sample(group) {','  function mount(', '').replace('{mount, sample}','{mount}');
-const bundle=`<style id="hc-styles">\n${ui}</style>
+const bundle=`${require('../ocr/bundle.cjs')(false)}
+<style id="hc-styles">\n${ui}</style>
 <script>
 (function(){
 'use strict';
@@ -67,6 +68,8 @@ window.ABConference=function({live,$,esc,today,addDays,weekday,fmtDate,fold,pad,
 if(/localStorage|sessionStorage|anbinh\.hc3\.sandbox|990001/.test(bundle))throw Error('Không đưa dữ liệu tập huấn vào bản chung.');
 section('<!-- hc3:start -->','<!-- hc3:end -->',bundle);
 section('/* hc3:connect */','/* hc3:done */',read('bridge.js'));
+html=html.replace("var VERSION = '3.0-thu1', VERSION_DATE = '16/12/2026';","var VERSION = '3.1-thu1', VERSION_DATE = '18/12/2026';")
+ .replace('href="hoi-chan/HoiChan-UngThu-3.0.html"','href="hoi-chan/quet-chu.html"');
 for(const s of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(s[1]);
 fs.writeFileSync(path.resolve(__dirname,base),html);
 console.log('Integrated ward application',Buffer.byteLength(html),'bytes');

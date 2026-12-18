@@ -2,6 +2,18 @@
 
 Truy cập đường dẫn chung.html quen thuộc. Bác sĩ và quản trị viên đăng nhập bằng tài khoản cá nhân của khoa. Mở **Hội chẩn ung thư** từ thanh công cụ hoặc mở một giường có bệnh nhân rồi chọn nút cùng tên. Ứng dụng chỉ truy vấn kho hội chẩn khi người có quyền mở tính năng này.
 
+## Quét chữ trên điện thoại
+
+Để làm quen, mở [phiếu tập huấn 3.1](https://drlekimlong-svg.github.io/xep-giuong-khoa-ngoai/hoi-chan/quet-chu.html) trong Safari hoặc Chrome. Bấm **Thử với ảnh mẫu**, sau đó **Đọc chữ**. Chỉ dùng thông tin giả. Tải lại sẽ xóa các thay đổi thử.
+
+1. Trên bản dùng chung, chọn đúng giường và người bệnh. Mở **Hội chẩn ung thư** rồi bấm **Quét chữ** ngay cạnh mục cần điền. Có thể thêm một mục kết quả khác.
+2. Chọn **Mở camera**, cho phép sử dụng camera, giữ dòng chữ trong khung rồi **Chụp vùng chữ**. Hoặc dùng **Chọn ảnh**. Ưu tiên ảnh chụp trực tiếp trong ứng dụng trên thiết bị được phép sử dụng. Không chụp họ tên, mã bệnh nhân hoặc mã vạch.
+3. Kéo để khoanh vùng chữ in. Nếu ảnh đã cắt gọn, chọn **Chọn cả ảnh**. Bấm **Đọc chữ**. Lần đầu cần mạng để tải bộ đọc tiếng Việt. Nếu máy chặn camera, mở trang HTTPS bằng trình duyệt chính và kiểm tra quyền camera, hoặc chọn ảnh có sẵn.
+4. Đối chiếu với bản gốc trước khi xác nhận. Xem kỹ số, dấu thập phân, đơn vị, từ phủ định, bên trái và phải. Chỉ đọc chữ trên bản báo cáo, không phân tích hình ảnh y khoa. Cần đối chiếu riêng từng dòng với kết quả dạng bảng. Không dựa vào phần nhận dạng để ra quyết định chuyên môn.
+5. Chọn **Chèn vào ô** hoặc **Nối vào cuối ô**. Đối chiếu lại người bệnh, ngày và đợt điều trị. Việc chèn chữ không tự đổi tình trạng xét nghiệm hay gửi phiếu. Bác sĩ tự chọn **Lưu nháp** hoặc **Gửi đăng ký**.
+
+Ảnh được xử lý trong bộ nhớ trên thiết bị. Khi đóng hoặc rời màn hình đang quét, ứng dụng hủy lần quét. Ảnh chọn từ thư viện vẫn nằm trên điện thoại. Chữ trong ô sẽ được lưu cùng phiếu và có thể hiện khi trình chiếu. Loại bỏ thông tin định danh trước khi chèn.
+
 ## Điều kiện sử dụng
 
 Kho phiếu chung của khoa đã được kích hoạt ngày 16/12/2026. Bác sĩ không cần chạy tệp SQL. Chỉ mở bản tập huấn riêng nếu muốn thử với dữ liệu giả.
@@ -27,7 +39,8 @@ Chạy từ gốc dự án. Cần Node.js 20 trở lên, Playwright, Chrome và 
 
 ```sh
 node hoi-chan/chung/build.cjs
-node hoi-chan/build.cjs
+node hoi-chan/build.cjs --scan
+node hoi-chan/ocr/mobile.test.cjs
 node hoi-chan/test.cjs
 node hoi-chan/chung/database.test.cjs
 node hoi-chan/chung/live.test.cjs --pglite
@@ -35,4 +48,4 @@ node hoi-chan/chung/live.test.cjs --pglite
 
 Bản chung được đóng gói trong XepGiuong_KhoaNgoai.html. Phiên tập huấn dựa trên bản lưu 2.9-thu3, độc lập với trình kết nối. Các bài kiểm thử dùng tài khoản giả, chặn kết nối ra máy chủ thật và dựng PostgreSQL tạm trong bộ nhớ.
 
-Muốn quay lại giao diện trước khi nâng cấp, có thể dùng bản lưu phien-ban/v2.9-thu3/XepGiuong_KhoaNgoai.html#chung. Việc quay lại giao diện không xóa dữ liệu hội chẩn. Không xóa bảng khi cần ngừng chức năng.
+Nếu cần quay lại bản trước khi có Quét chữ, dùng [bản lưu 3.0](https://drlekimlong-svg.github.io/xep-giuong-khoa-ngoai/phien-ban/v3.0-thu1/XepGiuong_KhoaNgoai.html#chung). Việc quay lại giao diện không xóa dữ liệu hội chẩn.

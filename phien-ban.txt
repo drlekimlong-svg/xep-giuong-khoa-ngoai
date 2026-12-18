@@ -1,2 +1,2 @@
-3.0-thu1
-Đã mở Hội chẩn ung thư cho bác sĩ và quản trị viên. Đăng ký từ hồ sơ người bệnh hoặc xem buổi họp trên thanh công cụ. Giữ nguyên cách xếp giường.
+3.1-thu1
+Trong Hội chẩn ung thư, bấm Quét chữ cạnh ô kết quả để chụp hoặc chọn ảnh. Đối chiếu với phiếu gốc trước khi chèn.

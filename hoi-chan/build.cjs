@@ -81,7 +81,23 @@ replace('</head>', '<style>\n'+['app','form','note'].map(n=>read(n+'.css')).join
 replace('<script>\n(function () {','<script>\n'+read('form.js')+'\n;\n'+read('note.js')+'\n</script>\n<script>\n(function () {');
 replace("closeModal(); commit(); toast('Đã nạp dữ liệu mẫu để tập thao tác.');","closeModal(); commit();");
 if (/sb_publishable_|https:\/\/[^/]*\.supabase\.co|fetch\s*\(|indexedDB\.|xepgiuong\.khoangoai\.|\.src\s*=\s*XLSX_URL|<script [^>]*src=/.test(page)) throw Error('Điểm kết nối bên ngoài chưa loại bỏ');
+const scan=process.argv[2]==='--scan';
+if(scan){
+  // No Supabase clients, ward credentials, shared storage or real data.
+  // A same-origin GET for the verified OCR runtime is allowed.
+  replace("script-src 'unsafe-inline';","script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; child-src blob:;");
+  replace("img-src data:;","img-src data: blob:; media-src blob:;");
+  replace("connect-src 'none';","connect-src 'self';");
+  replace("hc = createConference();\nrender();\nhc.open();", "hc = createConference();\nrender();\nhc.patient(state.patients.find(p=>p.hisCode==='99000106').id);");
+  replace("'Huỳnh Văn Em', 1992, 'M', 'TH', 'Bác sĩ A', 0, 'U đầu tụy', 0", "'Huỳnh Văn Em', 1992, 'M', 'TH', 'Bác sĩ A', 0, 'U gan', 0");
+  replace('BẢN TẬP HUẤN 3.0','TẬP HUẤN 3.1 · QUÉT CHỮ');
+  replace('Lưu trên trình duyệt này','Tải lại trang sẽ xóa dữ liệu thử');
+  page=page.replaceAll('3.0-demo','3.1-demo').replaceAll('Hội chẩn ung thư 3.0','Hội chẩn ung thư 3.1').replaceAll('localStorage.', 'ocMemory.');
+  const memory=`<script>const ocMemory=(()=>{const values=new Map();return {getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,String(v)),removeItem:k=>values.delete(k)}})();</script>`;
+  replace('</head>',memory+require('./ocr/bundle.cjs')(true)+'</head>');
+  if(/localStorage\.|sessionStorage\.|sb_publishable_|https:\/\/[^/]*\.supabase\.co/.test(page))throw Error('Kiểm tra cách ly dữ liệu tập huấn');
+}
 for (const block of page.matchAll(/<script>([\s\S]*?)<\/script>/g)) new vm.Script(block[1]);
-const target=process.argv[2]||path.join(__dirname,'HoiChan-UngThu-3.0.html');
+const target=scan?path.join(__dirname,'quet-chu.html'):process.argv[2]||path.join(__dirname,'HoiChan-UngThu-3.0.html');
 fs.writeFileSync(target,page);
 console.log(target, Buffer.byteLength(page), 'bytes');

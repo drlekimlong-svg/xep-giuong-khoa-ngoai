@@ -399,6 +399,490 @@ button.stat:hover{border-color:var(--accent)}
 }
 </style>
 <!-- hc3:start -->
+<style>
+#hc-root .hcf .oc-intro{display:flex;gap:12px;align-items:center;justify-content:space-between;background:#edf8f6;border:1px solid #b6ded6;padding:13px 16px;border-radius:8px;flex-wrap:wrap}
+#hc-root .hcf .oc-intro strong{font-size:16px;color:#075f58}
+#hc-root .hcf .oc-intro p{margin:2px 0;color:#345b62}
+#hc-root .hcf .oc-intro button,#hc-root .hcf .hcf-rowtop button[data-scan]{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto;font-weight:600;color:#fff;background:#006e64;border-color:#006e64}
+#hc-root .hcf .hcf-rowtop button[data-scan]{background:#f1faf9;color:#036b63;border-color:#abd8d2;font-size:13px;min-height:34px;padding:5px 9px}
+#hc-root .hcf .hcf-rowtop button[data-scan]:hover{background:#d6f3ee}
+#hc-root .hcf .hcf-rowtop{flex-wrap:wrap}
+#hc-root .hcf .hcf-rowtop [data-fixed]{margin-right:auto}
+#hc-root .hcf .hcf-rowtop [data-key]{flex:1 1 130px}
+body.oc-modal{overflow:hidden!important}
+#hc-root .hcf .oc-done{font-size:13px;color:#006456;background:#eef9f5;border-radius:6px;padding:6px 9px}
+#hc-root .hcf .hcf-row textarea[data-value]{min-height:70px}
+@media print{#oc-dialog,#hc-root .hcf button[data-scan],#hc-root .hcf .oc-done{display:none!important}}
+#oc-dialog{display:none;background:white;padding:0;position:fixed;inset:0;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;width:min(540px,calc(100% - 24px));max-width:100vw;max-height:92vh;max-height:92dvh;color:#143748;margin:auto;border:0;border-radius:14px;box-shadow:0 22px 65px #0b263b38;font:15px/1.45 "Segoe UI",Arial,sans-serif;text-align:left}
+#oc-dialog[open]{display:block}
+#oc-dialog::backdrop{background:rgba(8,29,41,.58)}
+#oc-dialog *{box-sizing:border-box;min-width:0}
+#oc-dialog [hidden]{display:none!important}
+#oc-dialog p,#oc-dialog h2{margin:0}
+#oc-dialog .oc-head{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f2f9f8;border-bottom:1px solid #d7e8e7;padding:15px 20px;position:sticky;top:0;z-index:2}
+#oc-dialog .oc-head small{font-size:11px;letter-spacing:1.45px;font-weight:700;color:#0a766d}
+#oc-dialog .oc-head h2{font-size:21px;line-height:1.3;overflow-wrap:anywhere;margin-top:2px;color:#123a44}
+#oc-dialog .oc-body{padding:20px}
+#oc-dialog .oc-body>div{display:grid;gap:14px}
+#oc-dialog button{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:8px;font:600 15px "Segoe UI",Arial,sans-serif;background:#fff;cursor:pointer;border:1px solid #bfd1d7;color:#294c58;min-height:44px;padding:9px 13px;line-height:1.35;margin:0}
+#oc-dialog button:hover:not(:disabled){background:#e7f7f3;border-color:#308b80}
+#oc-dialog :focus-visible{outline:3px solid #169783;outline-offset:2px}
+#oc-dialog .oc-primary{color:#fff;background:#006f65;border-color:#006f65}
+#oc-dialog .oc-primary:hover:not(:disabled){background:#00564e}
+#oc-dialog button:disabled{opacity:.5;cursor:not-allowed}
+#oc-dialog #oc-close{flex:none;font-size:26px;font-weight:400;background:transparent;width:40px;padding:0;border:0}
+#oc-dialog .oc-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#oc-dialog .oc-pair button{flex-direction:column;gap:9px;min-height:106px;background:#f6fbfb;color:#04685f;border-color:#a3cdc8}
+#oc-dialog .oc-sub{font-size:13px;color:#526c76}
+#oc-dialog .oc-actions,#oc-dialog .oc-tools{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#oc-dialog .oc-actions{border-top:1px solid #e0eaed;padding-top:14px;flex-wrap:wrap}
+#oc-dialog .oc-actions button:last-child{flex:1 1 auto}
+#oc-dialog .oc-tools button{color:#066f68;font-size:14px;padding:5px 8px;min-height:36px;border:0}
+#oc-dialog .oc-surface{background:#f1f5f6;display:flex;align-items:center;justify-content:center;border-radius:8px;overflow:hidden;border:1px solid #ccdce1;min-height:80px}
+#oc-dialog .oc-live{position:relative;overflow:hidden;background:#18313d;height:min(72vw,40vh);min-height:156px;border-radius:8px}
+#oc-dialog #oc-video{width:100%;height:100%;object-fit:cover;object-position:center;display:block}
+#oc-dialog #oc-frame{position:absolute;inset:31% 5%;box-shadow:0 0 0 2px #88f3dd,0 0 0 500px #062d376b;border-radius:4px}
+#oc-dialog #oc-wrap{max-width:100%;position:relative;overflow:hidden}
+#oc-dialog canvas{display:block;max-width:100%;height:auto;max-height:42vh;max-height:42dvh;user-select:none;touch-action:none}
+#oc-dialog #oc-image{cursor:crosshair}
+#oc-dialog #oc-proof{overflow:auto;display:block;max-height:28vh;min-height:0}
+#oc-dialog #oc-proof canvas{touch-action:auto;max-height:none;margin:auto}
+#oc-dialog #oc-proof.oc-zoomed canvas{min-width:170%;max-width:none}
+#oc-dialog .oc-proof-label{display:flex;align-items:center;justify-content:space-between}
+#oc-dialog #oc-zoom{font-size:14px;min-height:34px;min-width:82px;padding:4px 8px;color:#02665f;border-color:#bddcd6}
+#oc-dialog #oc-region{position:absolute;pointer-events:none;box-shadow:0 0 0 2px #049782,0 0 0 5000px #14364980}
+#oc-dialog #oc-wait{justify-items:center;padding:18px 3px}
+#oc-dialog .oc-busy{height:30px;width:30px;border:3px solid #cbdfda;border-top-color:#007267;border-radius:50%;animation:scan-spin .8s linear infinite}
+@keyframes scan-spin{to{transform:rotate(360deg)}}
+#oc-dialog .oc-caption{font-weight:650;margin-bottom:-8px}
+#oc-dialog .oc-caption span{font-weight:400;color:#5d747d}
+#oc-dialog #oc-result{display:block;font:17px/1.5 "Segoe UI",Arial,sans-serif;border:1px solid #72a99f;width:100%;min-height:84px;border-radius:8px;padding:10px;color:#153d4b;background:#fcffff;resize:vertical}
+#oc-dialog .oc-caution,#oc-dialog #oc-msg{padding:10px 12px;background:#fff6e3;color:#74470c;border-radius:6px;font-size:14px}
+#oc-dialog #oc-msg{margin-top:12px}
+#oc-dialog #oc-agree{display:flex;align-items:flex-start;gap:10px;font-weight:600;cursor:pointer;margin:0}
+#oc-dialog #oc-ok{accent-color:#006e64;width:21px;height:21px;flex:none;margin:1px 0 0}
+@media(max-width:620px){
+ #hc-root .hcf .oc-intro button{width:100%}
+ #hc-root .hcf .hcf-rowtop strong{flex:1 1 100%}
+ #hc-root .hcf .hcf-rowtop button[data-scan]{margin-right:auto;min-height:44px}
+ #oc-dialog .oc-tools button{min-height:42px}
+ #oc-dialog .oc-actions button{min-height:46px}
+ #oc-dialog .oc-body{padding-bottom:max(15px,env(safe-area-inset-bottom))}
+ #hc-root .hcf .hcf-row textarea{font-size:16px}
+ #oc-dialog .oc-body,#oc-dialog .oc-head{padding:14px}
+ #oc-dialog .oc-head h2{font-size:19px}
+ #oc-dialog .oc-body>div{gap:11px}
+ #oc-dialog button{padding:8px 9px;font-size:14px}
+}
+</style>
+<script>
+(function(){
+ 'use strict';
+ const practice=false;
+ const prefix=practice?'':(/\/phien-ban\/[^/]+\/[^/]+$/.test(location.pathname)?'../../hoi-chan/':'hoi-chan/');
+ const toolFolder=prefix+'ocr/v31/';
+ const resourceHashes=[["core.js","48a3ee8e00924cb8c7f0cc0d099b1318fea120af56b3ee8fb3a70dd2311806c2"],["core.wasm","220e2e87551edccb85519796a170469f8ab2a8055216789e3b8b1ada18b7bc2b"],["vie.traineddata","112f6fd1d04ab4cb0208cad9cada8de214ae33a1e4db3750ffcda69262aef0a8"]];
+ const workerCode="// Isolated, one image per worker. The caller destroys the worker after use.\nself.onmessage=async ({data:{wasm,language,png}})=>{\n try{\n  const t=await TesseractCore({wasmBinary:new Uint8Array(wasm),print:()=>{},printErr:()=>{}});\n  t.FS.writeFile('/vie.traineddata',new Uint8Array(language));\n  const api=new t.TessBaseAPI();\n  if(api.Init('/','vie',1)!==0)throw Error('lang');\n  t.FS.writeFile('/input',new Uint8Array(png));\n  if(api.SetImageFile(1,0)===1)throw Error('image');\n  api.SetSourceResolution(300);\n  api.SetPageSegMode(6);\n  api.Recognize(null);\n  const text=api.GetUTF8Text().trim();\n  api.End();\n  self.postMessage({text});\n }catch{self.postMessage({error:true})}\n};\n";
+ window.ocrCamera = function ocrCamera(video, frame, onError) {
+  'use strict';
+  let stream, track, timer, muteTimer, resolveReady, rejectReady;
+  let running = false, stopped = false;
+  const ready = new Promise((resolve, reject) => { resolveReady = resolve; rejectReady = reject; });
+  const remove = [];
+  function listen(target, event, handler) {
+    target.addEventListener(event, handler);
+    remove.push(() => target.removeEventListener(event, handler));
+  }
+  function close(error) {
+    if (stopped) return;
+    stopped = true;
+    clearTimeout(timer);
+    clearTimeout(muteTimer);
+    remove.forEach(off => off());
+    if (stream) {
+      stream.getTracks().forEach(t => t.stop());
+      if (video.srcObject === stream) {
+        video.pause();
+        video.srcObject = null;
+      }
+      stream = track = null;
+    }
+    if (!running) rejectReady(error || new Error('Đã hủy mở camera.'));
+    else if (error && onError) onError(error);
+  }
+  const stop = () => close();
+  const hidden = () => close(new Error('Camera đã tắt khi rời trang. Hãy mở lại để tiếp tục.'));
+  const interrupted = () => close(new Error('Camera bị gián đoạn. Hãy mở lại hoặc chọn ảnh có sẵn.'));
+  function checkFrame() {
+    if (stopped || running || video.srcObject !== stream || track.muted || video.paused ||
+        video.readyState < 2 || !video.videoWidth || !video.videoHeight) return;
+    clearTimeout(timer);
+    running = true;
+    resolveReady();
+  }
+  async function start() {
+    if (document.hidden) return hidden();
+    if (window.isSecureContext === false)
+      return close(new Error('Trình duyệt yêu cầu kết nối HTTPS để mở camera. Bạn có thể chọn ảnh có sẵn.'));
+    if (!navigator.mediaDevices?.getUserMedia)
+      return close(new Error('Trình duyệt này không hỗ trợ mở camera trực tiếp. Hãy chọn ảnh có sẵn.'));
+    listen(document, 'visibilitychange', () => { if (document.hidden) hidden(); });
+    listen(window, 'pagehide', hidden);
+    try {
+      // Không chờ vô hạn nếu hộp thoại xin quyền bị bỏ qua. Trình duyệt có
+      // thể vẫn trả luồng sau khi hết hạn nên phải dừng cả trường hợp đó.
+      timer = setTimeout(() => close(new Error('Chưa nhận được quyền dùng camera. Hãy thử lại hoặc chọn ảnh có sẵn.')), 30000);
+      const facingMode = { ideal: 'environment' };
+      let input;
+      try {
+        input = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode, width: { ideal: 3840 }, height: { ideal: 2160 }, frameRate: { ideal: 24 } }
+        });
+      } catch (error) {
+        if (stopped || error?.name !== 'OverconstrainedError') throw error;
+        input = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode } });
+      }
+      clearTimeout(timer);
+      // Trình duyệt có thể trả luồng sau khi người dùng đã đóng màn hình xin quyền.
+      if (stopped) return input.getTracks().forEach(track => track.stop());
+      stream = input;
+      if (document.hidden) return hidden();
+      track = stream.getVideoTracks()[0];
+      if (!track || track.readyState === 'ended') return interrupted();
+      listen(track, 'ended', interrupted);
+      listen(track, 'mute', () => {
+        clearTimeout(muteTimer);
+        if (running) muteTimer = setTimeout(interrupted, 3000);
+      });
+      listen(track, 'unmute', () => { clearTimeout(muteTimer); checkFrame(); });
+      listen(stream, 'inactive', interrupted);
+      listen(video, 'error', interrupted);
+      listen(video, 'pause', () => { if (running && video.paused) interrupted(); });
+      for (const event of ['loadeddata', 'canplay', 'playing', 'resize']) listen(video, event, checkFrame);
+      video.muted = true;
+      video.autoplay = true;
+      video.playsInline = true;
+      video.setAttribute('webkit-playsinline', '');
+      timer = setTimeout(() => close(new Error('Camera chưa có hình. Hãy mở lại hoặc chọn ảnh có sẵn.')), 10000);
+      video.srcObject = stream;
+      await video.play();
+      checkFrame();
+    } catch (error) {
+      const messages = {
+        NotAllowedError: 'Chưa được phép dùng camera. Hãy cấp quyền camera cho trang này hoặc chọn ảnh có sẵn.',
+        SecurityError: 'Trình duyệt đã chặn camera. Hãy kiểm tra quyền truy cập hoặc chọn ảnh có sẵn.',
+        NotFoundError: 'Không tìm thấy camera trên thiết bị. Hãy chọn ảnh có sẵn.',
+        NotReadableError: 'Không thể dùng camera. Hãy đóng ứng dụng đang sử dụng camera rồi thử lại.',
+        OverconstrainedError: 'Camera không hỗ trợ chế độ chụp này. Hãy chọn ảnh có sẵn.'
+      };
+      if (stream && error?.name === 'NotAllowedError')
+        return close(new Error('Trình duyệt chặn hiển thị camera. Hãy bấm mở lại hoặc chọn ảnh có sẵn.'));
+      close(new Error(messages[error?.name] || 'Không mở được camera. Hãy thử lại hoặc chọn ảnh có sẵn.'));
+    }
+  }
+  function capture() {
+    if (!running || stopped || document.hidden || track.muted || track.readyState === 'ended' ||
+        video.paused || video.srcObject !== stream || video.readyState < 2)
+      throw new Error('Camera chưa sẵn sàng. Hãy đợi hình ảnh hiện lên rồi chụp lại.');
+    const v = video.getBoundingClientRect(), f = frame.getBoundingClientRect();
+    const w = video.videoWidth, h = video.videoHeight;
+    const x = Math.max(f.left, v.left), y = Math.max(f.top, v.top);
+    const width = Math.min(f.right, v.right) - x, height = Math.min(f.bottom, v.bottom) - y;
+    if (!(width > 0 && height > 0 && w > 0 && h > 0))
+      throw new Error('Khung ngắm chưa nằm trong vùng camera. Hãy chỉnh lại rồi chụp.');
+    // Đảo phép co giãn object-fit: cover, bù phần hình tràn ở hai cạnh.
+    const scale = Math.max(v.width / w, v.height / h);
+    const [px, py] = (getComputedStyle(video).objectPosition || '50% 50%').split(' ');
+    const offset = (value, gap) => value?.endsWith('px') ? parseFloat(value)
+      : gap * (value?.endsWith('%') ? parseFloat(value) / 100 : 0.5);
+    const left = (x - v.left - offset(px, v.width - w * scale)) / scale;
+    const top = (y - v.top - offset(py, v.height - h * scale)) / scale;
+    const sx = Math.max(0, left), sy = Math.max(0, top);
+    const sw = Math.min(w, left + width / scale) - sx, sh = Math.min(h, top + height / scale) - sy;
+    if (!(sw > 0 && sh > 0)) throw new Error('Khung ngắm nằm ngoài ảnh. Hãy căn lại rồi chụp.');
+    const canvas = document.createElement('canvas');
+    const ratio = Math.min(1, 2200 / sw);
+    canvas.width = Math.max(1, Math.round(sw * ratio));
+    canvas.height = Math.max(1, Math.round(sh * ratio));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Thiết bị chưa tạo được ảnh. Hãy chọn ảnh có sẵn.');
+    if (ratio < 1) ctx.imageSmoothingQuality = 'high';
+    try {
+      ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+    } catch {
+      throw new Error('Không chụp được hình. Hãy mở lại camera hoặc chọn ảnh có sẵn.');
+    }
+    return canvas;
+  }
+  start();
+  return { ready, capture, stop };
+};
+
+ ;
+ window.hcScan=(()=>{
+ 'use strict';
+ const make=t=>document.createElement(t);
+ // Cache only verified, public OCR resources in memory. Neither the image
+ // nor the text is in any URL, request body, persistent store or log.
+ let assets,activeClose;
+ async function loadTools(signal){
+  if(assets)return assets;
+  const files=await Promise.all(resourceHashes.map(async ([name,hash])=>{
+   const url=new URL(toolFolder+name,location.href);
+   url.searchParams.set('v',hash.slice(0,12));
+   const r=await fetch(url,{signal,credentials:'omit',redirect:'error',mode:'same-origin',referrerPolicy:'no-referrer'});
+   if(!r.ok)throw Error('resource');
+   const data=await r.arrayBuffer();
+   const digest=await crypto.subtle.digest('SHA-256',data);
+   if([...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('')!==hash)throw Error('checksum');
+   return data;
+  }));
+  if(signal.aborted)throw Error('aborted');
+  assets={core:files[0],wasm:files[1],language:files[2]};
+  return assets;
+ }
+ const icon='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 9V5a2 2 0 0 1 2-2h4m6 0h4a2 2 0 0 1 2 2v4m0 6v4a2 2 0 0 1-2 2h-4m-6 0H5a2 2 0 0 1-2-2v-4M7 8h10M7 12h10M7 16h6"/></svg>';
+ function attach(row){
+  if(!('showModal' in make('dialog'))||!window.Worker||!window.WebAssembly||!window.crypto?.subtle||location.protocol==='file:')return;
+  const top=row.querySelector('.hcf-rowtop'), b=make('button');
+  b.type='button';b.dataset.scan='';b.innerHTML=icon+'Quét chữ';
+  const key=()=>row.querySelector('[data-fixed]')?.textContent||row.querySelector('[data-key]')?.value.trim()||'Kết quả khác';
+  b.setAttribute('aria-label','Quét chữ vào ô '+key());
+  b.onclick=()=>open(row,key());
+  top.insertBefore(b,top.querySelector('select, [data-remove]'));
+ }
+ function intro(){}
+ function canvas(w,h){const c=make('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c}
+ function open(row,label){
+  if(activeClose||!row.isConnected)return;
+  const field=row.querySelector('textarea[data-value]'),prior=field.value;
+  const form=field.closest('form');
+  if(!form||field.disabled)return;
+  const dlg=make('dialog');dlg.id='oc-dialog';dlg.lang='vi';dlg.setAttribute('aria-labelledby','oc-label');
+  dlg.innerHTML=`<div class="oc-head"><div><small>QUÉT CHỮ  /  ${practice?'TẬP HUẤN':'HỘI CHẨN'}</small><h2 id="oc-label"></h2></div><button type="button" id="oc-close" aria-label="Đóng">×</button></div>
+  <div class="oc-body">
+   <div id="oc-pick">
+    <p class="oc-lead">Chỉ chụp phần chữ in cần dùng. Tránh tên, mã bệnh nhân và mã vạch.</p>
+    <div class="oc-pair">
+     <button type="button" id="oc-cam"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h3l2-3h6l2 3h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>Mở camera</button>
+     <button type="button" id="oc-filebtn"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m3 18 6-6 4 4 3-3 5 5"/><circle cx="15" cy="8" r="1.6"/></svg>Chọn ảnh</button>
+    </div>
+    <input type="file" hidden id="oc-file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif">
+    <p class="oc-sub">${practice?'Chỉ dùng ca giả. ':''}Ảnh được đọc ngay trên thiết bị. Ứng dụng không gửi ảnh lên máy chủ. Lần đầu đọc chữ cần mạng để tải bộ tiếng Việt (4,7 MB).</p>
+   </div>
+   <div id="oc-camera" hidden>
+    <p class="oc-lead">Đưa dòng chữ vào khung, giữ thẳng và chờ lấy nét.</p>
+    <div class="oc-live"><video id="oc-video" autoplay muted playsinline></video><div id="oc-frame"></div></div>
+    <div class="oc-actions"><button data-back>Quay lại</button><button class="oc-primary" id="oc-shoot" disabled>Chụp vùng chữ</button></div>
+   </div>
+   <div id="oc-edit" hidden>
+    <p class="oc-lead" id="oc-hint">Kéo trên ảnh để khoanh vùng chữ cần đọc.</p>
+    <div class="oc-surface"><div id="oc-wrap"><canvas id="oc-image" aria-label="Ảnh cần quét"></canvas><div id="oc-region" hidden></div></div></div>
+    <div class="oc-tools"><button type="button" id="oc-rotate">↻ Xoay ảnh</button><button type="button" id="oc-all">Chọn cả ảnh</button></div>
+    <div class="oc-actions"><button data-back>Đổi ảnh</button><button class="oc-primary" id="oc-read">${icon}Đọc chữ</button></div>
+   </div>
+   <div id="oc-wait" hidden><div class="oc-busy" aria-hidden="true"></div><p id="oc-progress" role="status"></p><button type="button" id="oc-stop">Hủy quét</button></div>
+   <div id="oc-review" hidden>
+    <div class="oc-caption oc-proof-label">Ảnh đối chiếu<button type="button" id="oc-zoom" aria-pressed="false">Phóng to</button></div><div id="oc-proof" class="oc-surface"></div>
+    <label class="oc-caption" for="oc-result">Chữ nhận được <span>· có thể sửa</span></label>
+    <textarea autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" id="oc-result" rows="3"></textarea>
+    <p class="oc-caution">Có thể đọc sai số, dấu phẩy, đơn vị, từ “không” hoặc bên trái và phải. Xóa thông tin nhận dạng nếu có.</p>
+    <label id="oc-agree"><input type="checkbox" id="oc-ok">Tôi đã đối chiếu phiếu gốc, đúng người bệnh, đợt điều trị và ô nhập.</label>
+    <div class="oc-actions"><button id="oc-again">Quét lại</button><button id="oc-insert" class="oc-primary" disabled></button></div>
+   </div>
+   <div id="oc-msg" role="alert" hidden></div>
+  </div>`;
+  document.body.append(dlg);
+  const $=id=>dlg.querySelector('#oc-'+id);
+  const proof=$('proof'), ok=$('ok'), insert=$('insert'), result=$('result'),image=$('image'),region=$('region');
+  $('label').textContent=label;
+  insert.textContent=prior.trim()?'Nối vào cuối ô':'Chèn vào ô';
+  let alive=true,cam=null,job=null,timer,jobUrl,gen=0,box=null,start=null,source=null,loading=null,needsCrop=false;
+  function message(t=''){$('msg').hidden=!t;$('msg').textContent=t}
+  function show(view){
+   for(const key of ['pick','camera','edit','wait','review'])$(key).hidden=key!==view;
+   message();dlg.scrollTop=0;
+  }
+  function stop(){
+   ++gen;clearTimeout(timer);
+   loading?.abort();loading=null;
+   if(cam){let old=cam;cam=null;old.stop()}
+   job?.terminate();job=null;
+   if(jobUrl)URL.revokeObjectURL(jobUrl);jobUrl=null;
+   if(source)URL.revokeObjectURL(source);source=null;
+  }
+  function resetConfirm(){ok.checked=false;insert.disabled=true}
+  function zoom(value){
+   proof.classList.toggle('oc-zoomed',value);
+   $('zoom').setAttribute('aria-pressed',String(value));
+   $('zoom').textContent=value?'Thu nhỏ':'Phóng to';
+   proof.scrollTop=0;proof.scrollLeft=0;
+  }
+  $('zoom').onclick=()=>zoom(!proof.classList.contains('oc-zoomed'));
+  function erase(){
+   stop();box=start=null;region.hidden=true;
+   resetConfirm();proof.replaceChildren();result.value='';$('file').value='';
+   image.width=image.height=1;
+  }
+  function close(){
+   if(!alive)return;
+   alive=false;activeClose=null;erase();dlg.close();dlg.remove();document.body.classList.remove('oc-modal');
+   document.removeEventListener('visibilitychange',hide);
+   window.removeEventListener('pagehide',close);
+  }
+  function hide(){
+   // Native file selection can hide Safari before the user has chosen a file.
+   if(document.hidden&&$('pick').hidden)close();
+  }
+  document.addEventListener('visibilitychange',hide);
+  activeClose=close;
+  dlg.onclose=close;
+  $('close').onclick=close;
+  dlg.addEventListener('cancel',e=>{e.preventDefault();close()});
+  dlg.addEventListener('keydown',e=>e.stopPropagation());
+  dlg.addEventListener('click',e=>e.stopPropagation());
+  window.addEventListener('pagehide',close);
+  dlg.querySelectorAll('[data-back]').forEach(el=>el.onclick=()=>{erase();show('pick')});
+  function problem(t){erase();show('pick');message(t)}
+  function edit(c,select=false){
+   stop();box=start=null;region.hidden=true;
+   needsCrop=select;
+   $('hint').textContent=select?'Kéo trên ảnh để khoanh dòng cần đọc. Nếu ảnh đã cắt gọn, bấm “Chọn cả ảnh”.':'Có thể kéo trên ảnh để thu hẹp vùng đọc chữ.';
+   image.width=c.width;image.height=c.height;const g=image.getContext('2d');
+   g.fillStyle='white';g.fillRect(0,0,c.width,c.height);g.drawImage(c,0,0);
+   c.width=c.height=1;
+   show('edit');
+  }
+  if(practice)$('demo').onclick=()=>edit(mock(label));
+  $('filebtn').onclick=()=>$('file').click();
+  $('file').onchange=async e=>{
+   let f=e.target.files?.[0];if(!f)return;
+   if(!alive)return;
+   stop();const ver=gen;$('file').value='';
+   if(f.size>30*1024*1024||!/^(image\/(png|jpeg|webp|heic|heif))$/i.test(f.type)){
+    message('Chọn ảnh JPG, PNG hoặc WebP tối đa 30 MB.');return;
+   }
+   try{
+    const img=new Image();source=URL.createObjectURL(f);img.src=source;await img.decode();
+    if(!alive||gen!==ver)return;
+    const scale=Math.min(1,2800/Math.max(img.naturalWidth,img.naturalHeight),Math.sqrt(5200000/(img.naturalWidth*img.naturalHeight)));
+    const c=canvas(img.naturalWidth*scale,img.naturalHeight*scale);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    edit(c,Math.min(c.width,c.height)/Math.max(c.width,c.height)>.34);
+   }catch{if(alive&&gen===ver)problem('Trình duyệt không đọc được ảnh. Hãy chọn tệp JPG hoặc PNG.')}
+  };
+  $('cam').onclick=async()=>{
+   stop();show('camera');$('shoot').disabled=true;
+   const ver=gen;
+   const fail=err=>{if(alive&&gen===ver)problem(err.message)};
+   try{
+    cam=window.ocrCamera($('video'),$('frame'),fail);await cam.ready;
+    if(alive&&gen===ver)$('shoot').disabled=false;
+   }catch(e){fail(e)}
+  };
+  $('shoot').onclick=()=>{try{edit(cam.capture())}catch(e){problem(e.message)}};
+  $('rotate').onclick=()=>{
+   const c=canvas(image.height,image.width),g=c.getContext('2d');
+   g.translate(c.width,0);g.rotate(Math.PI/2);g.drawImage(image,0,0);edit(c,true);
+  };
+  $('all').onclick=()=>{
+   box=null;start=null;needsCrop=false;region.hidden=true;message();
+   $('hint').textContent='Đã chọn cả ảnh. Kiểm tra không có thông tin định danh trước khi đọc.';
+  };
+  const pos=e=>{
+   const r=image.getBoundingClientRect(),clamp=x=>Math.max(0,Math.min(1,x));
+   return [clamp((e.clientX-r.x)/r.width),clamp((e.clientY-r.y)/r.height)];
+  };
+  image.onpointerdown=e=>{
+   if(!e.isPrimary)return;
+   message();needsCrop=true;image.setPointerCapture(e.pointerId);start=pos(e);box=null;region.hidden=true;
+  };
+  image.onpointermove=e=>{
+   if(!start||!e.isPrimary)return;
+   const [x,y]=pos(e);
+   box=[Math.min(start[0],x),Math.min(start[1],y),Math.abs(x-start[0]),Math.abs(y-start[1])];
+   region.hidden=false;
+   ['left','top','width','height'].forEach((k,i)=>region.style[k]=100*box[i]+'%');
+  };
+  image.onpointerup=e=>{if(e.isPrimary&&start){
+   image.onpointermove(e);start=null;needsCrop=false;
+   $('hint').textContent='Chỉ phần sáng sẽ được đọc. Kéo lại để thay đổi vùng chọn.';
+  }};
+  image.onpointercancel=()=>{start=null;box=null;needsCrop=true;region.hidden=true;message('Kéo lại để chọn phần cần đọc.')};
+  function extract(){
+   const [x,y,w,h]=box||[0,0,1,1];const iw=image.width,ih=image.height;
+   if(w*iw<38||h*ih<12)return;
+   const factor=Math.min(3,Math.max(1,800/(w*iw)),2350/Math.max(w*iw,h*ih),Math.sqrt(3200000/(w*iw*h*ih)));
+   const c=canvas(w*iw*factor,h*ih*factor);
+   const g=c.getContext('2d');g.imageSmoothingQuality='high';
+   g.drawImage(image,x*iw,y*ih,w*iw,h*ih,0,0,c.width,c.height);return c;
+  }
+  function retry(err){
+   stop();result.value='';proof.replaceChildren();resetConfirm();show('edit');message(err);
+  }
+  $('again').onclick=()=>retry();
+  $('stop').onclick=()=>retry('Đã hủy quét.');
+  $('read').onclick=async()=>{
+   if(needsCrop){message('Kéo chọn vùng kết quả hoặc bấm “Chọn cả ảnh”.');return}
+   const c=extract();if(!c){message('Vùng chọn quá nhỏ. Kéo chọn lại hoặc chọn cả ảnh.');return}
+   stop();const ver=gen;
+   show('wait');resetConfirm();
+   const valid=()=>alive&&ver===gen&&field.isConnected;
+   const fail=()=>{if(valid())retry(assets?'Không đọc được ảnh. Hãy chọn vùng nhỏ hơn hoặc nhập tay.':'Chưa tải được bộ đọc. Kiểm tra mạng rồi thử lại hoặc nhập tay.')};
+   try{
+    timer=setTimeout(fail,60000);
+    loading=new AbortController();
+    $('progress').textContent=assets?'Đang đọc chữ trên thiết bị…':'Đang tải bộ nhận dạng tiếng Việt…';
+    const {core,wasm,language}=await loadTools(loading.signal);
+    if(!valid())return;
+    $('progress').textContent='Đang đọc chữ trên thiết bị…';
+    const pad=canvas(c.width+42,c.height+42),g=pad.getContext('2d');
+    g.fillStyle='white';g.fillRect(0,0,pad.width,pad.height);g.drawImage(c,21,21);
+    const png=await new Promise(resolve=>pad.toBlob(resolve,'image/png'));
+    pad.width=pad.height=1;
+    if(!valid())return;
+    const buf=await png.arrayBuffer();
+    if(!valid())return;
+    jobUrl=URL.createObjectURL(new Blob([core,'\n;',workerCode],{type:'text/javascript'}));
+    job=new Worker(jobUrl);
+    job.onerror=fail;
+    job.onmessage=e=>{
+     if(!valid())return;
+     if(e.data.error)return fail();
+     const text=e.data.text?.trim();
+     if(!text)return retry('Chưa thấy chữ rõ. Hãy chọn sát một dòng hoặc chụp lại đủ sáng.');
+     stop();proof.replaceChildren(c);result.value=text;resetConfirm();show('review');zoom(false);
+    };
+    job.postMessage({wasm,language,png:buf},[buf]);
+   }catch{fail()}
+  };
+  ok.onchange=()=>{insert.disabled=!ok.checked||!result.value.trim()};
+  result.oninput=resetConfirm;
+  insert.onclick=()=>{
+   if(!alive||!ok.checked||!result.value.trim())return;
+   if(!field.isConnected||field.disabled||field.value!==prior||field.closest('[inert],[hidden]')){message('Ô đã thay đổi. Đóng và kiểm tra lại trước khi quét.');return}
+   field.value=prior+(prior&&!prior.endsWith('\n')?'\n':'')+result.value.trim();
+   const checked=form.elements.namedItem('identityConfirmed');
+   if(checked&&checked.checked){
+    checked.checked=false;
+    checked.dispatchEvent(new Event('change',{bubbles:true}));
+   }
+   field.dispatchEvent(new Event('input',{bubbles:true}));close();
+   field.scrollIntoView({block:'center'});
+   field.scrollTop=field.scrollHeight;
+   let tip=row.querySelector('.oc-done');
+   if(!tip){tip=make('div');tip.className='oc-done';tip.setAttribute('role','status');row.append(tip)}
+   tip.textContent='Đã chèn chữ. Chưa lưu phiếu.'+(checked?' Xác nhận lại người bệnh trước khi lưu.':'');
+   field.addEventListener('input',()=>tip.remove(),{once:true});
+  };
+  document.body.classList.add('oc-modal');dlg.showModal();
+ }
+ return {attach,intro,close:()=>activeClose?.()};
+})();
+
+})();
+</script>
 <style id="hc-styles">
 body.hc-active>header.top,body.hc-active>#stats,body.hc-active>main{display:none}
 .hc-demo-bar{padding:10px 12px;background:#fcf4e0;border:1px solid #ebd7a0;color:#705120;border-radius:6px;margin:10px 0}
@@ -914,8 +1398,9 @@ body.hc-active #updBar,body.hc-active #hoa,body.hc-active #leLights{display:none
           <option value="">Tình trạng</option>${options(states, detail.status)}</select>` : ''}
         ${custom ? '<button type="button" data-remove aria-label="Bỏ kết quả này">×</button>' : ''}
       </div>
-      <textarea rows="2" data-value aria-label="${escape(name)}" placeholder="${escape(hint)}">${escape(detail.value)}</textarea>
+      <textarea rows="2" data-value spellcheck="false" autocorrect="off" autocapitalize="off" aria-label="${escape(name)}" placeholder="${escape(hint)}">${escape(detail.value)}</textarea>
       <label data-when hidden>Dự kiến có<input type="date" data-due value="${escape(detail.due)}"></label>`;
+      window.hcScan?.attach(row);
       list.appendChild(row);
       const status = row.querySelector('[data-state]');
       const date = row.querySelector('[data-when]');
@@ -1055,6 +1540,7 @@ body.hc-active #updBar,body.hc-active #hoa,body.hc-active #leLights{display:none
     });
     form.querySelector('[data-draft]')?.addEventListener('click', () => submit(true));
     showDetails();
+    if(!live)window.hcScan?.intro(form);
     showDay();
     reasonState();
     refresh();
@@ -1815,6 +2301,7 @@ function createConference(live) {
     else if(!chosenTopic&&['ArrowLeft','ArrowRight'].includes(e.key))act(e.key==='ArrowLeft'?'prev':'next');
   },events);
   function dispose(){
+    window.hcScan?.close();
     expired=true;lifetime.abort();
     if(display&&!display.closed)display.close();
     mode='closed';db=null;
@@ -1845,7 +2332,7 @@ function createConference(live) {
     <button class="btn primary big" data-act="new">+ Nhận bệnh</button>
     <button class="btn desk-only" data-act="importHis" title="Đọc file a.xls xuất từ phần mềm bệnh viện để thêm bệnh mới">Cập nhật bệnh mới</button>
     <button class="btn primary" data-act="hcHome" id="hc-open" hidden>Hội chẩn ung thư</button>
-    <a id="hc-practice" class="btn" href="hoi-chan/HoiChan-UngThu-3.0.html" target="_blank" rel="noopener noreferrer" hidden>Hội chẩn ung thư · Tập huấn</a>
+    <a id="hc-practice" class="btn" href="hoi-chan/quet-chu.html" target="_blank" rel="noopener noreferrer" hidden>Hội chẩn ung thư · Tập huấn</a>
     <button class="btn" data-act="report">Báo cáo</button>
     <button class="btn" data-act="history">Lịch sử</button>
     <button class="btn" data-act="sv" title="Phân công người bệnh cho các nhóm sinh viên Y3 (chỉ quản trị viên)">Sinh viên Y3</button>
@@ -4095,7 +4582,7 @@ Z96.9|Sự có mặt của thiết bị/dụng cụ cấy ghép chức năng, kh
 
 /* ================= CẤU HÌNH CỐ ĐỊNH ================= */
 // Số phiên bản: đổi ở đây mỗi lần phát hành và ghi vào LICH-SU-PHIEN-BAN.md
-var VERSION = '3.0-thu1', VERSION_DATE = '16/12/2026';
+var VERSION = '3.1-thu1', VERSION_DATE = '18/12/2026';
 // Mở bằng liên kết có đuôi "#mau" = bản xem thử giao diện: tự nạp dữ liệu mẫu, không tự tải file sao lưu.
 // Bản xem thử lưu riêng (khóa ".mau"), không đụng tới dữ liệu thật của bản một máy trên cùng trình duyệt.
 var DEMO = location.hash === '#mau';
@@ -4428,7 +4915,7 @@ function signIn(id, pass) {
 // Internal to the ward app. Never merge HC contents into ward_state or backups.
 var hcView = null, hcOwner = '', hcRevision = 0, hcBusy = false, hcTicket = 0;
 function hcPracticeURL(){
-  return (/\/phien-ban\/[^/]+\/[^/]+$/.test(location.pathname)?'../../':'')+'hoi-chan/HoiChan-UngThu-3.0.html';
+  return (/\/phien-ban\/[^/]+\/[^/]+$/.test(location.pathname)?'../../':'')+'hoi-chan/quet-chu.html';
 }
 function hcAllowed() {
   return !!(cloud && !DEMO && session && session.uid && !session.mustChange && remoteVersion &&
@@ -4440,6 +4927,7 @@ function hcButtons(){
   if(DEMO)$('hc-practice').href=hcPracticeURL();
 }
 function hcRelease(){
+  window.hcScan?.close();
   hcTicket++;
   hcBusy = false;
   if (hcView) hcView.dispose();
@@ -4545,10 +5033,13 @@ window.addEventListener('storage',function(e){
   if((!hcView&&!hcBusy)||!cloud||!session||e.key!==SESSION_KEY)return;
   var next;
   try{next=JSON.parse(e.newValue);}catch(_){}
-  if(!next||next.uid!==session.uid){hcRelease();location.reload();}
+  if(!next||next.uid!==session.uid||next.mustChange||
+    (next.role&&next.role!==session.role)){hcRelease();location.reload();}
 });
 function hcVerifyAccess(){
-  if(!hcView||!hcAllowed()||document.hidden)return;
+  if(!hcView)return;
+  if(!hcAllowed()){hcRelease();return;}
+  if(document.hidden)return;
   var token=hcTicket;
   api('GET','/rest/v1/hc_v3?id=eq.'+encodeURIComponent(WARD_ID)+'&select=version').then(function(rows){
     if(token!==hcTicket||!hcView)return;

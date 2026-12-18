@@ -176,8 +176,9 @@
           <option value="">Tình trạng</option>${options(states, detail.status)}</select>` : ''}
         ${custom ? '<button type="button" data-remove aria-label="Bỏ kết quả này">×</button>' : ''}
       </div>
-      <textarea rows="2" data-value aria-label="${escape(name)}" placeholder="${escape(hint)}">${escape(detail.value)}</textarea>
+      <textarea rows="2" data-value spellcheck="false" autocorrect="off" autocapitalize="off" aria-label="${escape(name)}" placeholder="${escape(hint)}">${escape(detail.value)}</textarea>
       <label data-when hidden>Dự kiến có<input type="date" data-due value="${escape(detail.due)}"></label>`;
+      window.hcScan?.attach(row);
       list.appendChild(row);
       const status = row.querySelector('[data-state]');
       const date = row.querySelector('[data-when]');
@@ -317,6 +318,7 @@
     });
     form.querySelector('[data-draft]')?.addEventListener('click', () => submit(true));
     showDetails();
+    if(!live)window.hcScan?.intro(form);
     showDay();
     reasonState();
     refresh();

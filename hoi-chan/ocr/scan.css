@@ -1,0 +1,74 @@
+#hc-root .hcf .oc-intro{display:flex;gap:12px;align-items:center;justify-content:space-between;background:#edf8f6;border:1px solid #b6ded6;padding:13px 16px;border-radius:8px;flex-wrap:wrap}
+#hc-root .hcf .oc-intro strong{font-size:16px;color:#075f58}
+#hc-root .hcf .oc-intro p{margin:2px 0;color:#345b62}
+#hc-root .hcf .oc-intro button,#hc-root .hcf .hcf-rowtop button[data-scan]{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto;font-weight:600;color:#fff;background:#006e64;border-color:#006e64}
+#hc-root .hcf .hcf-rowtop button[data-scan]{background:#f1faf9;color:#036b63;border-color:#abd8d2;font-size:13px;min-height:34px;padding:5px 9px}
+#hc-root .hcf .hcf-rowtop button[data-scan]:hover{background:#d6f3ee}
+#hc-root .hcf .hcf-rowtop{flex-wrap:wrap}
+#hc-root .hcf .hcf-rowtop [data-fixed]{margin-right:auto}
+#hc-root .hcf .hcf-rowtop [data-key]{flex:1 1 130px}
+body.oc-modal{overflow:hidden!important}
+#hc-root .hcf .oc-done{font-size:13px;color:#006456;background:#eef9f5;border-radius:6px;padding:6px 9px}
+#hc-root .hcf .hcf-row textarea[data-value]{min-height:70px}
+@media print{#oc-dialog,#hc-root .hcf button[data-scan],#hc-root .hcf .oc-done{display:none!important}}
+#oc-dialog{display:none;background:white;padding:0;position:fixed;inset:0;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;width:min(540px,calc(100% - 24px));max-width:100vw;max-height:92vh;max-height:92dvh;color:#143748;margin:auto;border:0;border-radius:14px;box-shadow:0 22px 65px #0b263b38;font:15px/1.45 "Segoe UI",Arial,sans-serif;text-align:left}
+#oc-dialog[open]{display:block}
+#oc-dialog::backdrop{background:rgba(8,29,41,.58)}
+#oc-dialog *{box-sizing:border-box;min-width:0}
+#oc-dialog [hidden]{display:none!important}
+#oc-dialog p,#oc-dialog h2{margin:0}
+#oc-dialog .oc-head{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f2f9f8;border-bottom:1px solid #d7e8e7;padding:15px 20px;position:sticky;top:0;z-index:2}
+#oc-dialog .oc-head small{font-size:11px;letter-spacing:1.45px;font-weight:700;color:#0a766d}
+#oc-dialog .oc-head h2{font-size:21px;line-height:1.3;overflow-wrap:anywhere;margin-top:2px;color:#123a44}
+#oc-dialog .oc-body{padding:20px}
+#oc-dialog .oc-body>div{display:grid;gap:14px}
+#oc-dialog button{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:8px;font:600 15px "Segoe UI",Arial,sans-serif;background:#fff;cursor:pointer;border:1px solid #bfd1d7;color:#294c58;min-height:44px;padding:9px 13px;line-height:1.35;margin:0}
+#oc-dialog button:hover:not(:disabled){background:#e7f7f3;border-color:#308b80}
+#oc-dialog :focus-visible{outline:3px solid #169783;outline-offset:2px}
+#oc-dialog .oc-primary{color:#fff;background:#006f65;border-color:#006f65}
+#oc-dialog .oc-primary:hover:not(:disabled){background:#00564e}
+#oc-dialog button:disabled{opacity:.5;cursor:not-allowed}
+#oc-dialog #oc-close{flex:none;font-size:26px;font-weight:400;background:transparent;width:40px;padding:0;border:0}
+#oc-dialog .oc-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#oc-dialog .oc-pair button{flex-direction:column;gap:9px;min-height:106px;background:#f6fbfb;color:#04685f;border-color:#a3cdc8}
+#oc-dialog .oc-sub{font-size:13px;color:#526c76}
+#oc-dialog .oc-actions,#oc-dialog .oc-tools{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#oc-dialog .oc-actions{border-top:1px solid #e0eaed;padding-top:14px;flex-wrap:wrap}
+#oc-dialog .oc-actions button:last-child{flex:1 1 auto}
+#oc-dialog .oc-tools button{color:#066f68;font-size:14px;padding:5px 8px;min-height:36px;border:0}
+#oc-dialog .oc-surface{background:#f1f5f6;display:flex;align-items:center;justify-content:center;border-radius:8px;overflow:hidden;border:1px solid #ccdce1;min-height:80px}
+#oc-dialog .oc-live{position:relative;overflow:hidden;background:#18313d;height:min(72vw,40vh);min-height:156px;border-radius:8px}
+#oc-dialog #oc-video{width:100%;height:100%;object-fit:cover;object-position:center;display:block}
+#oc-dialog #oc-frame{position:absolute;inset:31% 5%;box-shadow:0 0 0 2px #88f3dd,0 0 0 500px #062d376b;border-radius:4px}
+#oc-dialog #oc-wrap{max-width:100%;position:relative;overflow:hidden}
+#oc-dialog canvas{display:block;max-width:100%;height:auto;max-height:42vh;max-height:42dvh;user-select:none;touch-action:none}
+#oc-dialog #oc-image{cursor:crosshair}
+#oc-dialog #oc-proof{overflow:auto;display:block;max-height:28vh;min-height:0}
+#oc-dialog #oc-proof canvas{touch-action:auto;max-height:none;margin:auto}
+#oc-dialog #oc-proof.oc-zoomed canvas{min-width:170%;max-width:none}
+#oc-dialog .oc-proof-label{display:flex;align-items:center;justify-content:space-between}
+#oc-dialog #oc-zoom{font-size:14px;min-height:34px;min-width:82px;padding:4px 8px;color:#02665f;border-color:#bddcd6}
+#oc-dialog #oc-region{position:absolute;pointer-events:none;box-shadow:0 0 0 2px #049782,0 0 0 5000px #14364980}
+#oc-dialog #oc-wait{justify-items:center;padding:18px 3px}
+#oc-dialog .oc-busy{height:30px;width:30px;border:3px solid #cbdfda;border-top-color:#007267;border-radius:50%;animation:scan-spin .8s linear infinite}
+@keyframes scan-spin{to{transform:rotate(360deg)}}
+#oc-dialog .oc-caption{font-weight:650;margin-bottom:-8px}
+#oc-dialog .oc-caption span{font-weight:400;color:#5d747d}
+#oc-dialog #oc-result{display:block;font:17px/1.5 "Segoe UI",Arial,sans-serif;border:1px solid #72a99f;width:100%;min-height:84px;border-radius:8px;padding:10px;color:#153d4b;background:#fcffff;resize:vertical}
+#oc-dialog .oc-caution,#oc-dialog #oc-msg{padding:10px 12px;background:#fff6e3;color:#74470c;border-radius:6px;font-size:14px}
+#oc-dialog #oc-msg{margin-top:12px}
+#oc-dialog #oc-agree{display:flex;align-items:flex-start;gap:10px;font-weight:600;cursor:pointer;margin:0}
+#oc-dialog #oc-ok{accent-color:#006e64;width:21px;height:21px;flex:none;margin:1px 0 0}
+@media(max-width:620px){
+ #hc-root .hcf .oc-intro button{width:100%}
+ #hc-root .hcf .hcf-rowtop strong{flex:1 1 100%}
+ #hc-root .hcf .hcf-rowtop button[data-scan]{margin-right:auto;min-height:44px}
+ #oc-dialog .oc-tools button{min-height:42px}
+ #oc-dialog .oc-actions button{min-height:46px}
+ #oc-dialog .oc-body{padding-bottom:max(15px,env(safe-area-inset-bottom))}
+ #hc-root .hcf .hcf-row textarea{font-size:16px}
+ #oc-dialog .oc-body,#oc-dialog .oc-head{padding:14px}
+ #oc-dialog .oc-head h2{font-size:19px}
+ #oc-dialog .oc-body>div{gap:11px}
+ #oc-dialog button{padding:8px 9px;font-size:14px}
+}

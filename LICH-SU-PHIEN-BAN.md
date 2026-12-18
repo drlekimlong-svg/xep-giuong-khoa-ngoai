@@ -23,6 +23,13 @@ Các địa chỉ này cùng một trang web nên trên cùng một máy, bản 
 
 ---
 
+## 3.1-thu1 — 18/12/2026 — Quét chữ trong phiếu đăng ký hội chẩn
+
+- Trên bản dùng chung, chọn Quét chữ bên cạnh từng kết quả để mở camera sau hoặc chọn ảnh. Có thể khoanh vùng, xoay ảnh, phóng to khi đối chiếu và sửa chữ trước khi chèn.
+- Tải bộ OCR từ chính trang web khi cần. Chỉ xử lý ảnh trên thiết bị, hủy ảnh khi đóng. Khi lưu, phiếu dùng lại các ô văn bản hiện có. Giữ nguyên cơ sở dữ liệu, phân quyền và chức năng xếp giường.
+- [Thử với ca giả](https://drlekimlong-svg.github.io/xep-giuong-khoa-ngoai/hoi-chan/quet-chu.html) ở trang riêng, dữ liệu thử chỉ tồn tại trong bộ nhớ của trang. Bản 3.0 ngoại tuyến còn nguyên.
+- Bản lưu `phien-ban/v3.1-thu1/XepGiuong_KhoaNgoai.html` dùng các tệp `hoi-chan/ocr/v31/` tại gốc dự án khi mở qua HTTPS.
+
 ## 3.0-thu1 — 16/12/2026 — Hội chẩn ung thư trong bản dùng chung
 
 - Giữ nguyên đường dẫn, đăng nhập, sơ đồ và cách lưu giường. Thêm nút mở hội chẩn tại thanh công cụ và hồ sơ người bệnh cho bác sĩ và quản trị viên.

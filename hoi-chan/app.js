@@ -528,6 +528,7 @@ function createConference(live) {
     else if(!chosenTopic&&['ArrowLeft','ArrowRight'].includes(e.key))act(e.key==='ArrowLeft'?'prev':'next');
   },events);
   function dispose(){
+    window.hcScan?.close();
     expired=true;lifetime.abort();
     if(display&&!display.closed)display.close();
     mode='closed';db=null;

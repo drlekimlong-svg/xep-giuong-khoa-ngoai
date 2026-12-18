@@ -1,7 +1,7 @@
 // Internal to the ward app. Never merge HC contents into ward_state or backups.
 var hcView = null, hcOwner = '', hcRevision = 0, hcBusy = false, hcTicket = 0;
 function hcPracticeURL(){
-  return (/\/phien-ban\/[^/]+\/[^/]+$/.test(location.pathname)?'../../':'')+'hoi-chan/HoiChan-UngThu-3.0.html';
+  return (/\/phien-ban\/[^/]+\/[^/]+$/.test(location.pathname)?'../../':'')+'hoi-chan/quet-chu.html';
 }
 function hcAllowed() {
   return !!(cloud && !DEMO && session && session.uid && !session.mustChange && remoteVersion &&
@@ -13,6 +13,7 @@ function hcButtons(){
   if(DEMO)$('hc-practice').href=hcPracticeURL();
 }
 function hcRelease(){
+  window.hcScan?.close();
   hcTicket++;
   hcBusy = false;
   if (hcView) hcView.dispose();
@@ -118,10 +119,13 @@ window.addEventListener('storage',function(e){
   if((!hcView&&!hcBusy)||!cloud||!session||e.key!==SESSION_KEY)return;
   var next;
   try{next=JSON.parse(e.newValue);}catch(_){}
-  if(!next||next.uid!==session.uid){hcRelease();location.reload();}
+  if(!next||next.uid!==session.uid||next.mustChange||
+    (next.role&&next.role!==session.role)){hcRelease();location.reload();}
 });
 function hcVerifyAccess(){
-  if(!hcView||!hcAllowed()||document.hidden)return;
+  if(!hcView)return;
+  if(!hcAllowed()){hcRelease();return;}
+  if(document.hidden)return;
   var token=hcTicket;
   api('GET','/rest/v1/hc_v3?id=eq.'+encodeURIComponent(WARD_ID)+'&select=version').then(function(rows){
     if(token!==hcTicket||!hcView)return;
