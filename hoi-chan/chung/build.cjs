@@ -69,6 +69,7 @@ if(/localStorage|sessionStorage|anbinh\.hc3\.sandbox|990001/.test(bundle))throw 
 section('<!-- hc3:start -->','<!-- hc3:end -->',bundle);
 section('/* hc3:connect */','/* hc3:done */',read('bridge.js'));
 html=html.replace("var VERSION = '3.0-thu1', VERSION_DATE = '16/12/2026';","var VERSION = '3.1-thu1', VERSION_DATE = '18/12/2026';")
+ .replace("var VERSION = '3.1-thu1', VERSION_DATE = '18/12/2026';","var VERSION = '3.2-thu1', VERSION_DATE = '22/12/2026';")
  .replace('href="hoi-chan/HoiChan-UngThu-3.0.html"','href="hoi-chan/quet-chu.html"');
 for(const s of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(s[1]);
 fs.writeFileSync(path.resolve(__dirname,base),html);

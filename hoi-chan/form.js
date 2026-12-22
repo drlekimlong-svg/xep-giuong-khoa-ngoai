@@ -318,7 +318,7 @@
     });
     form.querySelector('[data-draft]')?.addEventListener('click', () => submit(true));
     showDetails();
-    if(!live)window.hcScan?.intro(form,{readDetails,addRow});
+    window.hcScan?.intro(form,{readDetails,addRow});
     showDay();
     reasonState();
     refresh();

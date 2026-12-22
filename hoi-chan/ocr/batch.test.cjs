@@ -35,8 +35,9 @@ const server = http.createServer((req, res) => {
 });
 
 function setupFixtures() {
-  const state = window.batchTest = { calls: 0, violations: 0 };
+  const state = window.batchTest = { calls: 0, violations: 0, hiddenCount: 0 };
   document.addEventListener('securitypolicyviolation', () => { state.violations++; });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) state.hiddenCount++; });
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   function paint(line, camera) {
@@ -66,9 +67,9 @@ function setupFixtures() {
     let line = 'AFP  18,5 ng/mL';
     paint(line, true);
     const stream = canvas.captureStream(15);
-    state.track = stream.getVideoTracks()[0];
+    const track = state.track = stream.getVideoTracks()[0];
     const timer = setInterval(() => {
-      if (state.track.readyState === 'ended') clearInterval(timer);
+      if (track.readyState === 'ended') clearInterval(timer);
       else paint(line, true);
     }, 60);
     state.nextImage = () => {
@@ -163,7 +164,7 @@ async function exercise(browser, origin, width) {
         // must remain blank and unchecked until corrected against the original.
         assert.equal(await choose(label).isChecked(), false);
         assert.equal(await choose(label).isDisabled(), true);
-        assert.equal(await row(label).locator('.bs-warning').isVisible(), true);
+        assert.ok(await row(label).locator('.bs-warning:visible').count() > 0);
         if (await input.isEnabled()) {
           manual++;
           await input.fill(number + ' ng/mL');
@@ -183,12 +184,16 @@ async function exercise(browser, origin, width) {
     await $('#oc-dialog').waitFor({ state: 'hidden' });
     await layout();
   }
-  async function upload(lines) {
+  async function selectImages(lines) {
     const images = await page.evaluate(lines => lines.map(window.batchTest.png), lines);
     await $('#bs-files').setInputFiles(images.map((png, i) => ({
       name: 'test-' + i + '.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64')
     })));
-    await $('#bs-pages .bs-item').nth(1).waitFor();
+  }
+  async function upload(lines) {
+    await selectImages(lines);
+    await $('#bs-pages .bs-item').nth(lines.length - 1).waitFor();
+    assert.equal(await $('#bs-pages .bs-item').count(), lines.length);
     await layout();
   }
   try {
@@ -198,6 +203,17 @@ async function exercise(browser, origin, width) {
     await press('#bs-open');
     await layout();
     assert.equal(await $('#bs-files').evaluate(el => el.multiple), true);
+    const many = Array.from({ length: 6 }, (_, i) => 'AFP  ' + (i + 1) + ' ng/mL');
+    await selectImages(many);
+    await $('#oc-msg').waitFor();
+    assert.match(await $('#oc-msg').innerText(), /tối đa 5 ảnh/i);
+    assert.equal(await $('#bs-read').isVisible(), false);
+    assert.equal(await $('#bs-pages .bs-item').count(), 0);
+    assert.deepEqual(await details(), before);
+    await upload(many.slice(0, 5));
+    assert.equal(await $('#bs-choose').isDisabled(), true);
+    assert.equal(await $('#bs-cam').isDisabled(), true);
+    await press('#bs-clear');
     await upload(['AFP  26,4 ng/mL', 'CEA    3,6    ng / mL']);
     assert.deepEqual(requests, [start]);
     await read('26,4', '3,6');
@@ -212,10 +228,20 @@ async function exercise(browser, origin, width) {
     await choose('AFP').check();
     await choose('CEA').check();
     await $('#bs-ok').check();
+    assert.equal(await $('#bs-insert').isEnabled(), true);
     await value('AFP').fill('26,4');
     assert.equal(await $('#bs-ok').isChecked(), false, 'Editing after confirmation must reset approval');
-    await value('AFP').fill('26,4 ng/mL');
+    assert.equal(await choose('AFP').isChecked(), false, 'Edited result must be checked again');
+    assert.equal(await row('AFP').getByText(/Đã sửa/).isVisible(), true);
+    assert.equal(await choose('CEA').isChecked(), true, 'Editing AFP must leave CEA selected');
     assert.equal(await $('#bs-insert').isDisabled(), true);
+    await value('AFP').fill('26,4 ng/mL');
+    assert.equal(await choose('AFP').isChecked(), false, 'Restoring text is not confirmation');
+    assert.equal(await choose('CEA').isChecked(), true);
+    await choose('AFP').check();
+    assert.equal(await $('#bs-ok').isChecked(), false);
+    assert.equal(await $('#bs-insert').isDisabled(), true);
+    assert.deepEqual(await details(), before);
     await confirm();
     const inserted = await details();
     assert.equal(inserted.length, before.length + 2);
@@ -247,12 +273,39 @@ async function exercise(browser, origin, width) {
     assert.deepEqual(final.filter(r => r.key !== 'CEA'), prior);
     assert.equal(final.filter(r => r.key === 'CEA').length, 1);
     assert.match(final.find(r => r.key === 'CEA').value, /^7[,.]8\s*ng\s*\/\s*ml$/i);
+
+    // Headless Chrome keeps tabs visible even when another tab is active.
+    // Simulate the Page Visibility transition with a pending photo.
+    await press('#bs-open');
+    await press('#bs-cam');
+    await press('#bs-shoot');
+    assert.match(await $('#bs-status').innerText(), /1\/5/);
+    assert.equal(await page.evaluate(() => window.batchTest.track.readyState), 'live');
+    const previous = await page.evaluate(() => window.batchTest.hiddenCount);
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+      try {
+        document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+      } finally {
+        delete document.hidden;
+        delete document.visibilityState;
+        document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+      }
+    });
+    assert.ok(await page.evaluate(() => window.batchTest.hiddenCount) > previous, 'The test page must enter the hidden state');
+    await $('#oc-dialog').waitFor({ state: 'detached' });
+    assert.equal(await page.evaluate(() => window.batchTest.track.readyState), 'ended');
+    assert.deepEqual(await details(), final, 'Backgrounding the camera must not write a result');
+    await press('#bs-open');
+    assert.equal(await $('#bs-pages .bs-item').count(), 0, 'Pending photos must be discarded');
+    await press('#oc-close');
     assert.deepEqual(await page.evaluate(() => [localStorage.length, sessionStorage.length, window.batchTest.violations]), [0, 0, 0]);
     assert.deepEqual(requests.sort(), [...assets.keys()].sort(), 'Expected just the demo and three static OCR files');
     assert.deepEqual(failures, []);
     assert.deepEqual(unexpected, []);
     assert.ok(recognized > 0, 'At least one new result must be parsed automatically');
-    console.log('PASS', width, 'two PNGs, two consecutive shots, OCR, review, duplicate protection, local-only requests', {recognized, manual, lostDecimal});
+    console.log('PASS', width, 'five-photo limit, multi-image OCR, individual recheck, duplicate protection, camera cleanup, local-only requests', {recognized, manual, lostDecimal});
   } catch (err) {
     console.error({ width, failures, requests: requests.length, lines: await $('#bs-review .bs-line').count().catch(() => 0) });
     throw err;

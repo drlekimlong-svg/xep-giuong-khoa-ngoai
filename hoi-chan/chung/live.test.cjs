@@ -65,11 +65,12 @@ async function startPostgres(){
   return {
     read,patch,
     team:actor=>asUser(actor,'select * from public.hc_v3_team()'),
-    async verify(){
+    async verify(includingFollowup=false){
       assert.deepEqual(await wardSnapshot(),before,'Original ward changed in SQL');
       assert.deepEqual(await read(actors.doctor),[row]);
       const audit=(await db.query('select version,actor from private.hc_v3_audit order by version')).rows;
       const expected=['doctor','doctor','scribe','doctor','scribe','doctor'];
+      if(includingFollowup)expected.push('doctor','doctor'); // draft, then explicit submission
       assert.deepEqual(audit,expected.map((who,i)=>({version:i+2,actor:actors[who].user_id})));
       console.log('PASS: PostgreSQL stored the signed UI record; actor/version audit, triggered updates and ward snapshot verified.');
     },
@@ -84,7 +85,10 @@ const log = [], errors = [], dialogs = [];
 let rejectNext = '', moduleReady=true, step = 'initialize';
 const assetPrefix='/hoi-chan/ocr/v31/';
 const ocrResources=()=>log.filter(x=>x.pathname.startsWith(assetPrefix));
-const imageSignature=/data:image\/|iVBORw0KGgo|\/9j\/4A|UklGR[a-zA-Z0-9+/]{10}|blob:(?:https:|null)|qa-ocr-fixture\.png|[A-Za-z0-9+/]{1200}/i;
+const imageSignature=/data:image\/|iVBORw0KGgo|\/9j\/4A|UklGR[a-zA-Z0-9+/]{10}|blob:(?:https:|null)|qa-(?:ocr-fixture|sheet-\d+)\.png|[A-Za-z0-9+/]{1200}/i;
+// The follow-up accepts only a manually corrected AFP. The original reading,
+// table headers, other results, raw OCR content and attachments stay local.
+const unreviewed=/26[,.]5(?!\d)\s*ng|3[,.]8\s*ng|Glucose|Albumin|GGT|PHIẾU XÉT NGHIỆM|"(?:ocr|ocrText|raw|rawText|images?|attachments?)"\s*:/i;
 let scanning=false, revoked=false;
 function mark(name) { step=name; console.log(name); }
 function count(pathname,method) {
@@ -101,6 +105,7 @@ const offlineGuard = async route => {
     assert.equal(url.origin,host,'Attempted request outside isolated test origin');
     const bodyText=req.postData()||'';
     assert.ok(!imageSignature.test(bodyText+url.search),'Unexpected image data in request');
+    assert.doesNotMatch(bodyText+decodeURIComponent(url.search),unreviewed,'Unapproved OCR data in request');
     if(scanning){
       assert.equal(method,'GET','Reading the OCR image should not send application data');
       assert.ok(!/12[,.]5|QA-HC-|999000087/i.test(decodeURIComponent(url.search)),'Unexpected OCR or patient data in query');
@@ -197,10 +202,10 @@ const offlineGuard = async route => {
   if (ctx.routeWebSocket) await ctx.routeWebSocket('**/*',socket=>{
     errors.push('Unexpected WebSocket'); return socket.close();
   });
-  await ctx.addInitScript((imagePattern)=>{
+  await ctx.addInitScript(([imagePattern,unreviewedPattern])=>{
     // Track transient writes too, even when the key is removed before reload.
     window.qaLeaks=[];
-    const sensitive=new RegExp(imagePattern+'|QA-HC-|999000087|anbinh\\.hc3\\.sandbox|hc_v3|"cases"\\s*:|CEA\\s*12[,.]5','i');
+    const sensitive=new RegExp(imagePattern+'|'+unreviewedPattern+'|QA-HC-|999000087|anbinh\\.hc3\\.sandbox|hc_v3|"cases"\\s*:|CEA\\s*12[,.]5|26[,.]50\\s*ng','i');
     window.qaStorageLeaks=()=>[...window.qaLeaks,...[localStorage,sessionStorage].flatMap(store=>
       Object.keys(store).filter(k=>sensitive.test(k+' '+store.getItem(k))))];
     const set=Storage.prototype.setItem;
@@ -208,7 +213,7 @@ const offlineGuard = async route => {
       if(sensitive.test(k+' '+v))window.qaLeaks.push(k);
       return set.apply(this,arguments);
     };
-  },imageSignature.source);
+  },[imageSignature.source,unreviewed.source]);
   const page=await ctx.newPage();
   page.setDefaultTimeout(4500);
   page.on('pageerror',err=>errors.push(err.message));
@@ -312,6 +317,117 @@ const offlineGuard = async route => {
       console.log('Local OCR read',JSON.stringify(recognized),'using',ocrResources().map(x=>x.pathname));
       return reviewed;
     }finally{scanning=false;}
+  }
+  async function testBatchOCR(){
+    mark('11. Shared sheet OCR: two synthetic pages, preserve prior CEA, approve only one edited AFP');
+    const signed=structuredClone(row.data.cases[0]);
+    const writes=count(HC,'PATCH'), version=row.version;
+    revoked=false;
+    await login('doctor');await openSaved();await fire('again');
+    await hc('#bs-open').waitFor();
+    const details=()=>hc('.hcf-row').evaluateAll(rows=>rows.map(r=>({
+      label:r.querySelector('[data-key]')?.value||r.querySelector('[data-fixed]').textContent,
+      value:r.querySelector('[data-value]').value,
+      status:r.querySelector('[data-state]')?.value||'',
+      due:r.querySelector('[data-due]')?.value||''
+    })));
+    const prior=await details();
+    assert.deepEqual(prior.filter(d=>d.value),signed.details);
+    assert.ok(prior.some(d=>d.label==='CEA'&&d.value.includes('QA-HC-005')));
+    const reviewed={label:'AFP',value:'26,50 ng/mL',status:'',due:''};
+    const expected=[...signed.details,reviewed];
+    await field('question').fill('QA-HC-006 Đối chiếu các kết quả bổ sung?');
+    await confirm();
+    scanning=true;
+    try{
+      await hc('#bs-open').click();await $('#oc-dialog').waitFor();
+      assert.equal(await $('#bs-demo').count(),0,'Live users must not see training samples');
+      assert.ok(await $('#bs-files').evaluate(el=>el.multiple));
+      // Two copies of one entirely synthetic lab report, with and without a grid.
+      // Run the app's real OCR engine. Never replace worker or parser results.
+      const pages=await page.evaluate(()=>[true,false].map(grid=>{
+        const table=[['STT','Tên xét nghiệm','Kết quả','Đơn vị','Tham chiếu'],
+          ['1','AFP','26,5','ng/mL','0 - 7'],['2','CEA','3,8','ng/mL','0 - 5'],
+          ['3','AST','18','U/L','0 - 40'],['4','ALT','27','U/L','0 - 41'],
+          ['5','GGT','26','U/L','0 - 60'],['6','Albumin','41','g/L','35 - 52'],
+          ['7','TSH','1,4','mIU/L','0,4 - 4'],['8','Glucose','5,1','mmol/L','3,9 - 6,1']];
+        const c=document.createElement('canvas');c.width=1230;c.height=800;
+        const g=c.getContext('2d'),columns=[28,152,555,766,968,1202];
+        g.fillStyle='white';g.fillRect(0,0,c.width,c.height);g.fillStyle='#111';
+        g.font='bold 34px Arial';g.fillText('PHIẾU XÉT NGHIỆM MẪU',390,70);
+        g.font='32px Arial';
+        table.forEach((r,i)=>r.forEach((v,j)=>g.fillText(v,columns[j]+23,167+i*70)));
+        if(grid){
+          for(let i=0;i<=table.length;i++)g.fillRect(28,120+70*i,1176,2);
+          for(const x of columns)g.fillRect(x,120,2,630);
+        }
+        return c.toDataURL('image/png').split(',')[1];
+      }));
+      await $('#bs-files').setInputFiles(pages.map((s,i)=>({
+        name:'qa-sheet-'+i+'.png',mimeType:'image/png',buffer:Buffer.from(s,'base64')
+      })));
+      await $('#bs-pages .bs-item').nth(1).waitFor();
+      await $('#bs-read').click();
+      await $('#bs-review').waitFor({timeout:60000});
+      const lines=label=>$('#bs-review .bs-line[data-label="'+label+'"]');
+      const boxes=label=>lines(label).locator('input[type=checkbox]');
+      const inputs=label=>lines(label).locator('input[type=text]');
+      const ok=$('#bs-ok'),insert=$('#bs-insert');
+      assert.equal(await $('#bs-review .bs-section').count(),2);
+      assert.equal(await $('#bs-review .bs-line input[type=checkbox]:checked').count(),0);
+      assert.ok(await ok.isDisabled()&&!(await ok.isChecked())&&await insert.isDisabled());
+      for(const label of ['AFP','CEA','AST'])assert.equal(await lines(label).count(),2);
+      for(const i of [0,1]){
+        assert.ok(await boxes('CEA').nth(i).isDisabled()&&await inputs('CEA').nth(i).isDisabled());
+        assert.match(await inputs('AFP').nth(i).inputValue(),/^26[,.]5\s*ng\s*\/\s*ml$/i);
+      }
+      await boxes('AST').first().check();
+      await boxes('AFP').first().check();
+      await boxes('AFP').last().check();
+      assert.equal(await boxes('AFP').first().isChecked(),false,'At most one source per analyte');
+      await ok.check();assert.ok(await insert.isEnabled());
+      await inputs('AFP').last().fill(reviewed.value);
+      assert.equal(await boxes('AFP').last().isChecked(),false,'Edited line needs fresh approval');
+      assert.ok(await boxes('AST').first().isChecked(),'Editing AFP must preserve unrelated choices');
+      assert.ok(!await ok.isChecked()&&await insert.isDisabled(),'A change must invalidate final confirmation');
+      await boxes('AST').first().uncheck();
+      assert.ok(await ok.isDisabled()&&await insert.isDisabled());
+      await boxes('AFP').last().check();
+      assert.ok(!await ok.isChecked()&&await insert.isDisabled());
+      await ok.check();assert.ok(await insert.isEnabled());
+      assert.deepEqual(await details(),prior,'Review must not mutate the registration form');
+      await insert.click();await $('#oc-dialog').waitFor({state:'detached'});
+      assert.deepEqual(await details(),[...prior,reviewed],'Expected only the approved text and no status changes');
+      assert.equal(await field('identityConfirmed').isChecked(),false,'Confirm identity again after sheet insertion');
+      assert.equal(count(HC,'PATCH'),writes,'Scanning or inserting must never save a case');
+      assert.equal(row.version,version);await clean();
+    }finally{scanning=false;}
+    mark('12. Explicit draft, reload and submit: the stored and projected text excludes unreviewed results');
+    const draft=hc('.hcf [data-draft]');
+    await draft.click();
+    assert.equal(count(HC,'PATCH'),writes,'Cannot save without rechecking the patient');
+    await confirm();await draft.click();
+    await hc('.hc-listrow').waitFor();
+    assert.equal(row.data.cases.length,2);
+    const follow=()=>row.data.cases.find(c=>c.previousId===signed.id);
+    assert.equal(follow().status,'draft');assert.deepEqual(follow().details,expected);
+    assert.equal(count(HC,'PATCH'),writes+1);await clean();
+    await page.reload();await bed.waitFor();await bed.click();await request.click();
+    await hc('.hcf').waitFor();
+    assert.equal(await field('identityConfirmed').isChecked(),false);
+    assert.deepEqual(await details(),[...prior,reviewed],'Server draft must restore just the reviewed fields');
+    await confirm();await send();await hc('.hc-detail').waitFor();
+    assert.equal(count(HC,'PATCH'),writes+2);
+    assert.equal(row.version,version+2);
+    assert.equal(row.data.cases.length,2);
+    assert.deepEqual(row.data.cases.find(c=>c.id===signed.id),signed,'Prior signed record was changed');
+    assert.equal(follow().status,'ready');assert.deepEqual(follow().details,expected);
+    await fire('show');
+    const projected=await hc('.hc-slidebody').innerText();
+    assert.ok(projected.includes(reviewed.value)&&projected.includes('QA-HC-005'));
+    assert.doesNotMatch(projected,unreviewed);
+    await fire('agenda');await fire('beds');await logout();await clean();
+    console.log('PASS: shared sheet OCR, manual re-approval, draft roundtrip and explicit submission.');
   }
   try{
     if(process.argv.includes('--pglite'))sql=await startPostgres();
@@ -498,6 +614,8 @@ const offlineGuard = async route => {
     assert.equal(count(HC,'PATCH'),7);
     await clean();
     if(sql)await sql.verify();
+    await testBatchOCR();
+    if(sql)await sql.verify(true);
     console.log('PASS: #chung, doctor, nurse, persistence, optimistic saves, network failure, logout, storage isolation.');
   }catch(err){
     console.error('FAIL',step,err,errors,dialogs,log.slice(-15));

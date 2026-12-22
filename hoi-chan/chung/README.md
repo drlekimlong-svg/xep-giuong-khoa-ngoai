@@ -2,9 +2,15 @@
 
 Truy cập đường dẫn chung.html quen thuộc. Bác sĩ và quản trị viên đăng nhập bằng tài khoản cá nhân của khoa. Mở **Hội chẩn ung thư** từ thanh công cụ hoặc mở một giường có bệnh nhân rồi chọn nút cùng tên. Ứng dụng chỉ truy vấn kho hội chẩn khi người có quyền mở tính năng này.
 
-## Quét chữ trên điện thoại
+## Quét cả phiếu xét nghiệm trong bản 3.2
 
-Để làm quen, mở [phiếu tập huấn 3.1](https://drlekimlong-svg.github.io/xep-giuong-khoa-ngoai/hoi-chan/quet-chu.html) trong Safari hoặc Chrome. Bấm **Thử với ảnh mẫu**, sau đó **Đọc chữ**. Chỉ dùng thông tin giả. Tải lại sẽ xóa các thay đổi thử.
+1. Chọn đúng người bệnh, mở **Hội chẩn ung thư** và chọn nhóm bệnh. Bấm **Quét cả phiếu** bên dưới các ô ngày họp, bác sĩ và nhóm bệnh. Khi cần làm quen, dùng [trang tập huấn 3.2](https://drlekimlong-svg.github.io/xep-giuong-khoa-ngoai/hoi-chan/quet-chu.html) với ca giả. Nút **Thử với 2 phiếu mẫu** chỉ có trong trang tập huấn.
+2. Chọn **Chụp liên tiếp**, bấm **Chụp phiếu** cho từng trang rồi **Xong** hoặc bấm **Chọn nhiều ảnh**. Mỗi lượt tối đa 5 ảnh của cùng người bệnh, đợt điều trị và ngày lấy mẫu. Dùng thiết bị được phép sử dụng. Che thông tin định danh và mã vạch. Dùng **Cắt / xoay** và **Bỏ** để chỉ giữ bảng cần đọc.
+3. Bấm **Đọc các chỉ số**. So từng kết quả với bản gốc, đặc biệt số, dấu phẩy, đơn vị, dấu so sánh và cột tham chiếu. Máy có thể đọc 7,8 thành 78. Sửa nếu cần và tích riêng từng dòng đã kiểm tra. Bỏ qua dòng chưa chắc. Kiểm tra các dòng bị sót. Mỗi chỉ số chỉ chọn một kết quả.
+4. Tích xác nhận chung, bấm **Điền … chỉ số**. Khi sửa một dòng đã duyệt, cần tích lại dòng đó và xác nhận chung. Giữ nguyên ô đã có kết quả hoặc không áp dụng. Không tự cập nhật tình trạng, ngày hoặc lưu phiếu. Tự ghi ngày lấy mẫu nếu cần và kiểm tra lại các mục đang chờ.
+5. Đối chiếu và xác nhận lại người bệnh cùng đợt điều trị trước khi lưu nháp hoặc gửi. Chỉ chữ đã điền vào biểu mẫu được lưu cùng phiếu. Khi trình chiếu, các kết quả này có thể hiện trên màn hình.
+
+## Quét chữ vào từng ô trên điện thoại
 
 1. Trên bản dùng chung, chọn đúng giường và người bệnh. Mở **Hội chẩn ung thư** rồi bấm **Quét chữ** ngay cạnh mục cần điền. Có thể thêm một mục kết quả khác.
 2. Chọn **Mở camera**, cho phép sử dụng camera, giữ dòng chữ trong khung rồi **Chụp vùng chữ**. Hoặc dùng **Chọn ảnh**. Ưu tiên ảnh chụp trực tiếp trong ứng dụng trên thiết bị được phép sử dụng. Không chụp họ tên, mã bệnh nhân hoặc mã vạch.
@@ -41,6 +47,9 @@ Chạy từ gốc dự án. Cần Node.js 20 trở lên, Playwright, Chrome và 
 node hoi-chan/chung/build.cjs
 node hoi-chan/build.cjs --scan
 node hoi-chan/ocr/mobile.test.cjs
+node hoi-chan/ocr/labs.test.cjs
+node hoi-chan/ocr/batch.test.cjs
+node hoi-chan/ocr/sheet.test.cjs
 node hoi-chan/test.cjs
 node hoi-chan/chung/database.test.cjs
 node hoi-chan/chung/live.test.cjs --pglite

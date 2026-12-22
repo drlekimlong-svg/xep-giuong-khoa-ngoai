@@ -4,16 +4,14 @@ const read=f=>fs.readFileSync(path.join(__dirname,f),'utf8').replace(/\r\n/g,'\n
 const hashes=['core.js','core.wasm','vie.traineddata'].map(name=>[name,crypto.createHash('sha256').update(fs.readFileSync(path.join(__dirname,'v31',name))).digest('hex')]);
 module.exports=function scanner(practice){
  const worker=read('worker.js');
- let scan=read('scan.js');
- if(practice){
-  scan=scan.replace(' // Practice-only sheet tools',()=>read('labs.js')+'\n;\n'+read('batch.js'));
- }else{
+ let scan=read('scan.js').replace(' // Sheet scanner',()=>read('labs.js')+'\n;\n'+read('batch.js'));
+ if(!practice){
   // No sample data or sample controls in the clinical build.
-  scan=scan.replace(/ function intro\(form,details\)\{[\s\S]*?\n function canvas/,' function intro(){}\n function canvas')
-   .replace(/ function mock\(name\)\{[\s\S]*?\n \}\n function open/,' function open')
-   .replace(/^.*oc-demo.*\n/gm,'');
-  if(/oc-demo|function mock|12,5 ng|ảnh mẫu|attachSheets|parseLabSheet|bs-open/.test(scan))throw Error('Training code in live scanner');
+  scan=scan.replace(/^ *\/\/ training:start\n[\s\S]*?^ *\/\/ training:end\n/gm,'')
+   .replace(/^.*(?:oc-demo|bs-demo).*\n/gm,'');
+  if(/training:|oc-demo|bs-demo|function (?:mock|demo)\(|12,5 ng|ảnh mẫu|phiếu mẫu/i.test(scan))throw Error('Training code in live scanner');
  }
+ if(!scan.includes('id="bs-open"')||!scan.includes('function parseLabSheet('))throw Error('Missing sheet scanner');
  const code=`(function(){
  'use strict';
  const practice=${practice};
@@ -26,5 +24,5 @@ module.exports=function scanner(practice){
  ${scan}
 })();`;
  new vm.Script(worker);new vm.Script(code);
- return '<style>\n'+read('scan.css')+(practice?read('batch.css'):'')+'</style>\n<script>\n'+code+'\n</script>';
+ return '<style>\n'+read('scan.css')+read('batch.css')+'</style>\n<script>\n'+code+'\n</script>';
 };

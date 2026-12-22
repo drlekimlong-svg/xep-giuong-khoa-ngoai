@@ -1,12 +1,12 @@
-// This feature is injected into the rehearsal only. Keep the source canvases
-// in the dialog and never pass an image or the full OCR text to the form.
-function attachSheets(form,{readDetails,addRow},single){
+// Only confirmed values may leave the dialog. Never pass source images,
+// filenames, reference ranges or full OCR output to the registration form.
+function attachSheets(form,{readDetails,addRow}){
  const limit=5;
  const panel=make('div');panel.className='oc-intro bs-intro';
  panel.innerHTML=`<div><strong>Phiếu xét nghiệm</strong><p>Chụp một lần để điền nhiều ô. Có thể chụp liên tiếp tối đa 5 ảnh.</p></div>
  <button type="button" id="bs-open">${icon}Quét cả phiếu</button>`;
- single.before(panel);
- single.classList.add('bs-single');
+ if(practice)form.querySelector('.bs-single').before(panel);
+ else form.querySelector('.hcf-slots').after(panel);
  panel.querySelector('button').onclick=launch;
 
  const norm=s=>labKey(s)||s.trim();
@@ -17,7 +17,7 @@ function attachSheets(form,{readDetails,addRow},single){
   const targets=label=>existing.map((d,i)=>norm(d.label)===norm(label)?i:-1).filter(i=>i>=0);
   const dlg=make('dialog');dlg.id='oc-dialog';dlg.className='bs-dialog';dlg.lang='vi';
   dlg.setAttribute('aria-labelledby','bs-title');
-  dlg.innerHTML=`<div class="oc-head"><div><small>TẬP HUẤN  /  CHỈ DÙNG CA GIẢ</small>
+  dlg.innerHTML=`<div class="oc-head"><div><small>${practice?'TẬP HUẤN  /  CHỈ DÙNG CA GIẢ':'HỘI CHẨN  /  XÉT NGHIỆM'}</small>
    <h2 id="bs-title">Quét cả phiếu</h2></div><button id="oc-close" aria-label="Đóng">×</button></div>
    <div class="oc-body">
     <div id="bs-pick">
@@ -28,7 +28,7 @@ function attachSheets(form,{readDetails,addRow},single){
      </div>
      <input type="file" multiple hidden id="bs-files" accept="image/png,image/jpeg,image/webp,image/heic,image/heif">
      <button id="bs-demo">Thử với 2 phiếu mẫu</button>
-     <p class="oc-sub">Tối đa 5 ảnh của cùng một người bệnh, cùng đợt điều trị. Ảnh chỉ được đọc trên thiết bị. Lần đầu cần mạng để tải bộ đọc (4,7 MB).</p>
+     <p class="oc-sub">Tối đa 5 ảnh của cùng người bệnh, cùng đợt điều trị và cùng ngày lấy mẫu. Ảnh chỉ được đọc trên thiết bị. Lần đầu cần mạng để tải bộ đọc (4,7 MB).</p>
      <div id="bs-tray" hidden>
       <div class="bs-between"><strong id="bs-count" role="status"></strong><button id="bs-clear">Bỏ tất cả</button></div>
       <div id="bs-pages"></div>
@@ -49,7 +49,7 @@ function attachSheets(form,{readDetails,addRow},single){
     </div>
     <div id="bs-wait" hidden><div class="oc-busy" aria-hidden="true"></div><p id="bs-progress" role="status"></p><button id="bs-stop">Hủy quét</button></div>
     <div id="bs-review" hidden>
-     <p class="oc-caution">Đối chiếu với ảnh gốc rồi tích từng dòng đúng. Kiểm tra dấu thập phân, đơn vị và cột kết quả. Bỏ qua dòng chưa chắc chắn.</p>
+     <p class="oc-caution">So từng dòng với phiếu gốc rồi tích dòng đúng. Máy có thể bỏ dấu phẩy, đọc 7,8 thành 78 hoặc nhầm cột tham chiếu. Kiểm tra cả đơn vị và ngày lấy mẫu.</p>
      <div id="bs-results"></div>
      <p class="oc-sub">Có thể còn sót chỉ số. Bổ sung bằng “Quét chữ” hoặc nhập tay trên phiếu. Tình trạng xét nghiệm vẫn do bác sĩ chọn.</p>
      <label id="bs-agree"><input type="checkbox" id="bs-ok">Tôi đã đối chiếu các dòng đã chọn với phiếu gốc, đúng người bệnh, ngày xét nghiệm và đợt điều trị.</label>
@@ -65,6 +65,7 @@ function attachSheets(form,{readDetails,addRow},single){
   const valid=n=>alive&&epoch===n&&form.isConnected;
   function message(t=''){$('oc-msg').hidden=!t;$('oc-msg').textContent=t}
   function show(key,title='Quét cả phiếu'){
+   if(key!=='pick')choosing=false;
    for(const name of ['pick','camera','edit','wait','review'])$('bs-'+name).hidden=name!==key;
    $('bs-title').textContent=title;message();dlg.scrollTop=0;
   }
@@ -82,11 +83,22 @@ function attachSheets(form,{readDetails,addRow},single){
    alive=false;activeClose=null;stop();clearAnswers();
    sheets.splice(0).forEach(release);release(image);
    document.removeEventListener('visibilitychange',hide);
+   window.removeEventListener('focus',restorePicker);
    window.removeEventListener('pagehide',close);
    document.body.classList.remove('oc-modal');dlg.close();dlg.remove();
   }
-  function hide(){if(document.hidden&&!choosing)close()}
+  function restorePicker(){
+   if(!alive||!choosing)return;
+   choosing=false;$('bs-tray').hidden=!sheets.length;
+  }
+  function hide(){
+   // A native photo picker can temporarily hide Safari. Keep its thumbnails
+   // hidden until it returns. Never exempt a running scan or a review.
+   if(!document.hidden){restorePicker();return}
+   if(!choosing||$('bs-pick').hidden)close();
+  }
   document.addEventListener('visibilitychange',hide);
+  window.addEventListener('focus',restorePicker);
   window.addEventListener('pagehide',close);
   activeClose=close;dlg.onclose=close;$('oc-close').onclick=close;
   dlg.addEventListener('cancel',e=>{e.preventDefault();close()});
@@ -116,6 +128,7 @@ function attachSheets(form,{readDetails,addRow},single){
   $('bs-clear').onclick=()=>{sheets.splice(0).forEach(release);pick()};
   $('bs-again').onclick=()=>pick();
   $('bs-stop').onclick=()=>pick('Đã dừng. Có thể chọn lại hoặc bỏ ảnh.');
+  // training:start
   function demo(rows,title){
    const c=canvas(1220,202+rows.length*86),g=c.getContext('2d');
    g.fillStyle='white';g.fillRect(0,0,c.width,c.height);
@@ -132,10 +145,14 @@ function attachSheets(form,{readDetails,addRow},single){
     demo([['AST','28','U/L','0 - 40'],['ALT','32','U/L','0 - 41'],['Albumin','42','g/L','35 - 52']],'SINH HÓA'));
    pick();
   };
-  $('bs-choose').onclick=()=>{choosing=true;$('bs-files').click()};
-  $('bs-files').oncancel=()=>{choosing=false};
+  // training:end
+  $('bs-choose').onclick=()=>{
+   choosing=true;$('bs-tray').hidden=true;
+   $('bs-files').click();
+  };
+  $('bs-files').oncancel=restorePicker;
   $('bs-files').onchange=async e=>{
-   choosing=false;
+   restorePicker();
    const files=Array.from(e.target.files||[]);
    if(!alive||!files.length)return;
    stop();
@@ -195,7 +212,7 @@ function attachSheets(form,{readDetails,addRow},single){
     if(sheets.length===limit)pick();else $('oc-frame').animate?.([{background:'#ffffffa0'},{background:'transparent'}],200);
    }catch(e){pick(e.message)}
   };
-  function resetBox(){box=start=null;region.hidden=true;message()}
+  function resetBox(){box=start=null;region.hidden=true;$('bs-keep').disabled=false;message()}
   function editSheet(i){
    editing=i;resetBox();const c=sheets[i];
    image.width=c.width;image.height=c.height;image.getContext('2d').drawImage(c,0,0);
@@ -212,7 +229,7 @@ function attachSheets(form,{readDetails,addRow},single){
    const r=image.getBoundingClientRect(),clamp=n=>Math.max(0,Math.min(n,1));
    return [clamp((e.clientX-r.x)/r.width),clamp((e.clientY-r.y)/r.height)];
   };
-  image.onpointerdown=e=>{if(e.isPrimary){resetBox();image.setPointerCapture(e.pointerId);start=point(e)}};
+  image.onpointerdown=e=>{if(e.isPrimary){resetBox();$('bs-keep').disabled=true;image.setPointerCapture(e.pointerId);start=point(e)}};
   image.onpointermove=e=>{
    if(!start||!e.isPrimary)return;
    const [x,y]=point(e);
@@ -220,8 +237,11 @@ function attachSheets(form,{readDetails,addRow},single){
    region.hidden=false;
    ['left','top','width','height'].forEach((k,i)=>region.style[k]=box[i]*100+'%');
   };
-  image.onpointerup=e=>{if(e.isPrimary){image.onpointermove(e);start=null}};
-  image.onpointercancel=resetBox;
+  image.onpointerup=e=>{if(e.isPrimary&&start){image.onpointermove(e);start=null;$('bs-keep').disabled=false}};
+  image.onpointercancel=()=>{
+   resetBox();$('bs-keep').disabled=true;
+   message('Thao tác cắt bị gián đoạn. Kéo lại vùng cần đọc hoặc bấm “Chọn cả ảnh”.');
+  };
   $('bs-keep').onclick=()=>{
    const [x,y,w,h]=(box||[0,0,1,1]).map((v,i)=>v*(i%2?image.height:image.width));
    if(w<64||h<20)return message('Vùng đọc quá nhỏ. Kéo lại hoặc chọn cả ảnh.');
@@ -276,7 +296,7 @@ function attachSheets(form,{readDetails,addRow},single){
      job.postMessage({wasm:tools.wasm,language:tools.language,png:buf},[buf]);
     });
     const lines=parseLabSheet(text);
-    return {lines,text};
+    return {lines,text:practice?text:''};
    }finally{
     signal.removeEventListener('abort',stopJob);clearTimeout(timer);job?.terminate();URL.revokeObjectURL(url);
    }
@@ -331,16 +351,16 @@ function attachSheets(form,{readDetails,addRow},single){
     }
     for(const {label,value,raw,warning} of lines){
      const indexes=targets(label),prior=existing[indexes[0]],duplicate=names.get(label)>1;
-     const blocked=indexes.length>1||!!prior?.value;
+     const blocked=indexes.length>1||!!prior?.value||prior?.status==='Không áp dụng';
      const line=element('div','bs-line');line.dataset.label=label;
      const selector=element('label',''),check=make('input'),input=make('input');
-     check.type='checkbox';selector.append(check,element('b','',label));
+     check.type='checkbox';check.autocomplete='off';selector.append(check,element('b','',label));
      input.type='text';input.value=value;input.placeholder='Nhập theo bản gốc';input.autocomplete='off';
      input.spellcheck=false;input.setAttribute('autocorrect','off');input.setAttribute('autocapitalize','off');
      input.setAttribute('aria-label',`Kết quả ${label}, ảnh ${i+1}`);
      line.append(selector,input,element('small','bs-source',raw));
      const notes=[];
-     if(blocked)notes.push('Ô đã có kết quả hoặc trùng tên trên phiếu. Giữ nguyên ô cũ.');
+     if(indexes.length>1||prior?.value)notes.push('Ô đã có kết quả hoặc trùng tên trên phiếu. Giữ nguyên ô cũ.');
      if(!blocked&&duplicate)notes.push('Trùng chỉ số. Chọn một dòng đúng ngày xét nghiệm.');
      if(prior?.status&&prior.status!=='Đã có')notes.push('Kiểm tra lại tình trạng “'+prior.status+'” trên phiếu.');
      if(warning)notes.push(warning);
@@ -349,14 +369,23 @@ function attachSheets(form,{readDetails,addRow},single){
      check.disabled=blocked||!value.trim();input.disabled=blocked;
      // Even a syntactically valid number can be wrong when OCR loses a decimal.
      check.checked=false;
-     const item={check,input,label,idx:indexes[0]};
+     const item={check,input,label,idx:indexes[0],approved:null};
+     const edited=element('small','bs-warning','Đã sửa. Đối chiếu rồi tích lại dòng này.');
+     edited.hidden=true;line.append(edited);
      check.onchange=()=>{
-      if(check.checked)for(const other of answers)if(other!==item&&other.label===label)other.check.checked=false;
+      item.approved=check.checked?input.value:null;
+      if(check.checked){
+       edited.hidden=true;
+       for(const other of answers)if(other!==item&&other.label===label){
+        other.check.checked=false;other.approved=null;
+       }
+      }
       update();
      };
      input.oninput=()=>{
       check.disabled=blocked||!input.value.trim();
-      if(check.disabled)check.checked=false;
+      if(check.checked)edited.hidden=false;
+      check.checked=false;item.approved=null;
       update();
      };
      answers.push(item);section.append(line);
@@ -367,7 +396,11 @@ function attachSheets(form,{readDetails,addRow},single){
   }
   insert.onclick=()=>{
    const items=chosen();
-   if(!alive||!ok.checked||!items.length||items.some(x=>x.check.disabled||!x.input.value.trim()))return;
+   if(!alive||!ok.checked||!items.length)return;
+   if(items.some(x=>x.check.disabled||!x.input.value.trim()||x.approved!==x.input.value)){
+    for(const item of items)if(item.approved!==item.input.value){item.check.checked=false;item.approved=null}
+    update();message('Có giá trị đã thay đổi. Kiểm tra và tích lại từng dòng đã sửa.');return;
+   }
    const current=[...form.querySelectorAll('[data-details] > .hcf-row')];
    if(!form.isConnected||form.closest('[inert],[hidden]')||form.hasAttribute('aria-busy')||
       group!==form.elements.namedItem('group').value||JSON.stringify(readDetails())!==JSON.stringify(existing)||

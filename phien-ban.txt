@@ -1,2 +1,2 @@
-3.1-thu1
-Trong Hội chẩn ung thư, bấm Quét chữ cạnh ô kết quả để chụp hoặc chọn ảnh. Đối chiếu với phiếu gốc trước khi chèn.
+3.2-thu1
+Hội chẩn ung thư có thêm Quét cả phiếu. Chụp hoặc chọn tối đa 5 ảnh, đối chiếu và tích từng chỉ số trước khi điền. Vẫn có thể Quét chữ riêng từng ô.

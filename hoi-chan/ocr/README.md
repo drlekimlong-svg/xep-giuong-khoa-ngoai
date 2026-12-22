@@ -7,7 +7,7 @@
 - Dùng **Chụp liên tiếp**, bấm **Chụp phiếu** cho mỗi trang và bấm **Xong**. Hoặc chọn tối đa 5 ảnh cùng lúc. Chọn ảnh ngay ngắn đủ sáng, mỗi kết quả nằm trọn một dòng cùng tên và đơn vị. Bấm **Cắt / xoay** để chỉnh bảng và tránh thông tin định danh.
 - Máy đọc tuần tự bằng bộ tiếng Việt hiện có, nhận dạng tên xét nghiệm ở đầu dòng. Các đường kẻ dài, thẳng được lọc khỏi bản sao dùng để đọc. Ảnh đối chiếu giữ nguyên theo vùng bác sĩ chọn. Có thể bỏ sót dòng, nhầm đơn vị, dấu thập phân hoặc khoảng tham chiếu. Chưa đánh giá trên phiếu thực tế.
 - Phóng to ảnh gốc, kiểm tra và sửa từng dòng. Chỉ tích những kết quả đã kiểm tra. Nếu trùng tên chỉ chọn một dòng. Khi ô tương ứng đã có giá trị, phần mềm giữ nguyên dữ liệu cũ. Xác nhận chung rồi bấm **Điền … chỉ số**. Bác sĩ tự chọn tình trạng và ghi ngày nếu cần. Không tự lưu hoặc gửi. Tải lại trang để xóa dữ liệu thử.
-- Mã tách dòng và giao diện quét nhiều phiếu chỉ được đóng gói vào trang tập huấn. Bản chung 3.1 giữ chức năng quét từng ô. Không thay đổi cơ sở dữ liệu.
+- Bản chung 3.2 dùng cùng bộ quét nhưng loại bỏ các ảnh mẫu và nút tập huấn khỏi biểu mẫu. Không thay đổi cơ sở dữ liệu. Khi sửa dòng đã chọn phải tích lại dòng đó và xác nhận chung. Dữ liệu ảnh không được lưu cùng phiếu. Xem [hướng dẫn cho bác sĩ](../chung/README.md).
 
 Kiểm thử từ gốc dự án sau khi dựng lại trang tập huấn bằng `node hoi-chan/build.cjs --scan`.
 
@@ -18,7 +18,7 @@ node hoi-chan/ocr/batch.test.cjs
 node hoi-chan/ocr/sheet.test.cjs
 ```
 
-## Quét từng ô trong bản chung 3.1
+## Quét từng ô và quét nhiều ảnh trong bản chung 3.2
 
 Trình duyệt tải ba tệp tĩnh từ cùng nguồn qua HTTPS khi bác sĩ chọn Đọc chữ. Tệp được đối chiếu SHA-256 theo phiên bản trước khi chạy. Luồng xử lý riêng trong trình duyệt nhận ảnh PNG đã cắt, bộ nhận dạng và mô hình. Luồng kết thúc sau mỗi lần đọc. Chỉ tài nguyên chung được giữ để dùng lại. Không cần tài khoản OCR hay thay đổi bảng dữ liệu.
 

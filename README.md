@@ -1,6 +1,6 @@
 # Sơ đồ xếp giường – Khoa Ngoại
 
-**Hội chẩn ung thư 3.1** cho phép quét chữ in từ camera hoặc ảnh ngay tại từng ô kết quả. Bác sĩ và quản trị viên mở từ hồ sơ người bệnh hoặc thanh công cụ. [Thử trên điện thoại với ca giả](https://drlekimlong-svg.github.io/xep-giuong-khoa-ngoai/hoi-chan/quet-chu.html) · [Hướng dẫn hội chẩn](hoi-chan/chung/README.md).
+**Hội chẩn ung thư 3.2** có thể quét từng ô hoặc quét một lượt tối đa 5 ảnh phiếu xét nghiệm. Bác sĩ đối chiếu và tích từng chỉ số, sau đó xác nhận trước khi điền. Bác sĩ và quản trị viên mở từ hồ sơ người bệnh hoặc thanh công cụ. [Thử trên điện thoại với ca giả](https://drlekimlong-svg.github.io/xep-giuong-khoa-ngoai/hoi-chan/quet-chu.html) · [Hướng dẫn hội chẩn](hoi-chan/chung/README.md).
 
 Công cụ giúp điều dưỡng xếp giường cho người bệnh Tiêu hóa và Niệu theo khu, theo giới và theo loại phòng, tự nhắc chuyển phòng khi có giường phù hợp, và in danh sách người bệnh mỗi ngày.
 

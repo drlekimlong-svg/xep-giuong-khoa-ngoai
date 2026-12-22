@@ -23,6 +23,14 @@ Các địa chỉ này cùng một trang web nên trên cùng một máy, bản 
 
 ---
 
+## 3.2-thu1 — 22/12/2026 — Quét cả phiếu xét nghiệm trong bản dùng chung
+
+- Thêm **Quét cả phiếu** dưới phần chọn ngày, bác sĩ và nhóm bệnh. Chụp liên tiếp hoặc chọn tối đa 5 ảnh, cắt, xoay, bỏ ảnh và đọc từng bảng trên thiết bị.
+- Bác sĩ so từng dòng với bản gốc và tích từng chỉ số. Không tích sẵn. Khi sửa số hoặc đơn vị, phải duyệt lại dòng đã sửa và xác nhận chung trước khi điền.
+- Giữ nguyên ô đã có dữ liệu và tình trạng từng mục. Chỉ điền các dòng đã duyệt. Bác sĩ đối chiếu lại đúng đợt điều trị trước khi lưu hoặc gửi. Máy có thể bỏ sót dòng, nhầm cột tham chiếu hoặc mất dấu thập phân.
+- Giữ nút quét từng ô, quyền truy cập, sơ đồ giường và cấu trúc dữ liệu. Ảnh và bản đọc thô không được chuyển vào hồ sơ. Ảnh mẫu chỉ có trong trang tập huấn.
+- [Bản lưu 3.2](phien-ban/v3.2-thu1/XepGiuong_KhoaNgoai.html#chung) tiếp tục sử dụng các tệp tĩnh `hoi-chan/ocr/v31/` qua HTTPS.
+
 ## 3.1-thu1 — 18/12/2026 — Quét chữ trong phiếu đăng ký hội chẩn
 
 - Trên bản dùng chung, chọn Quét chữ bên cạnh từng kết quả để mở camera sau hoặc chọn ảnh. Có thể khoanh vùng, xoay ảnh, phóng to khi đối chiếu và sửa chữ trước khi chèn.

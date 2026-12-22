@@ -32,6 +32,7 @@ window.hcScan=(()=>{
  }
  function intro(form,details){
   if(!form.querySelector('[data-scan]'))return;
+  // training:start
   const panel=make('div');panel.className='oc-intro';
   panel.innerHTML=`<div><strong>Quét một dòng</strong><p>Chọn “Quét chữ” cạnh ô cần điền hoặc thử một dòng có sẵn.</p></div><button type="button">${icon}Thử với ảnh mẫu</button>`;
   panel.querySelector('button').onclick=()=>{
@@ -42,10 +43,13 @@ window.hcScan=(()=>{
    document.getElementById('oc-demo')?.click();
   };
   form.querySelector('.hcf-intro').after(panel);
-  attachSheets(form,details,panel);
+  panel.classList.add('bs-single');
+  // training:end
+  attachSheets(form,details);
  }
- // Practice-only sheet tools
+ // Sheet scanner
  function canvas(w,h){const c=make('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c}
+ // training:start
  function mock(name){
   const line=({
    'Vị trí tổn thương':'Vị trí tổn thương ở gan phải.',
@@ -62,6 +66,7 @@ window.hcScan=(()=>{
   g.font=w.font;g.fillStyle='#18222d';g.fillText(line,52,92);
   return c;
  }
+ // training:end
  function open(row,label){
   if(activeClose||!row.isConnected)return;
   const field=row.querySelector('textarea[data-value]'),prior=field.value;
@@ -163,7 +168,9 @@ window.hcScan=(()=>{
    c.width=c.height=1;
    show('edit');
   }
-  if(practice)$('demo').onclick=()=>edit(mock(label));
+  // training:start
+  $('demo').onclick=()=>edit(mock(label));
+  // training:end
   $('filebtn').onclick=()=>$('file').click();
   $('file').onchange=async e=>{
    let f=e.target.files?.[0];if(!f)return;
