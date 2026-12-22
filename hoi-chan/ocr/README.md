@@ -1,4 +1,24 @@
-# Bộ đọc chữ in tiếng Việt của Hội chẩn ung thư 3.1
+# Bộ đọc chữ in tiếng Việt của Hội chẩn ung thư
+
+## Tập huấn 3.2 với phiếu giả
+
+[Mở trang tập huấn](https://drlekimlong-svg.github.io/xep-giuong-khoa-ngoai/hoi-chan/quet-chu.html?v=3.2-thu1) trong Safari hoặc Chrome. Chọn **Quét cả phiếu**, **Thử với 2 phiếu mẫu** rồi **Đọc các chỉ số**. Có thể bấm **Bỏ** một ảnh để thử với một phiếu. Chỉ dùng ca giả. Trang này không kết nối kho phiếu của khoa.
+
+- Dùng **Chụp liên tiếp**, bấm **Chụp phiếu** cho mỗi trang và bấm **Xong**. Hoặc chọn tối đa 5 ảnh cùng lúc. Chọn ảnh ngay ngắn đủ sáng, mỗi kết quả nằm trọn một dòng cùng tên và đơn vị. Bấm **Cắt / xoay** để chỉnh bảng và tránh thông tin định danh.
+- Máy đọc tuần tự bằng bộ tiếng Việt hiện có, nhận dạng tên xét nghiệm ở đầu dòng. Các đường kẻ dài, thẳng được lọc khỏi bản sao dùng để đọc. Ảnh đối chiếu giữ nguyên theo vùng bác sĩ chọn. Có thể bỏ sót dòng, nhầm đơn vị, dấu thập phân hoặc khoảng tham chiếu. Chưa đánh giá trên phiếu thực tế.
+- Phóng to ảnh gốc, kiểm tra và sửa từng dòng. Chỉ tích những kết quả đã kiểm tra. Nếu trùng tên chỉ chọn một dòng. Khi ô tương ứng đã có giá trị, phần mềm giữ nguyên dữ liệu cũ. Xác nhận chung rồi bấm **Điền … chỉ số**. Bác sĩ tự chọn tình trạng và ghi ngày nếu cần. Không tự lưu hoặc gửi. Tải lại trang để xóa dữ liệu thử.
+- Mã tách dòng và giao diện quét nhiều phiếu chỉ được đóng gói vào trang tập huấn. Bản chung 3.1 giữ chức năng quét từng ô. Không thay đổi cơ sở dữ liệu.
+
+Kiểm thử từ gốc dự án sau khi dựng lại trang tập huấn bằng `node hoi-chan/build.cjs --scan`.
+
+```sh
+node hoi-chan/ocr/labs.test.cjs
+node hoi-chan/ocr/mobile.test.cjs
+node hoi-chan/ocr/batch.test.cjs
+node hoi-chan/ocr/sheet.test.cjs
+```
+
+## Quét từng ô trong bản chung 3.1
 
 Trình duyệt tải ba tệp tĩnh từ cùng nguồn qua HTTPS khi bác sĩ chọn Đọc chữ. Tệp được đối chiếu SHA-256 theo phiên bản trước khi chạy. Luồng xử lý riêng trong trình duyệt nhận ảnh PNG đã cắt, bộ nhận dạng và mô hình. Luồng kết thúc sau mỗi lần đọc. Chỉ tài nguyên chung được giữ để dùng lại. Không cần tài khoản OCR hay thay đổi bảng dữ liệu.
 

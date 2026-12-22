@@ -5,12 +5,14 @@ const hashes=['core.js','core.wasm','vie.traineddata'].map(name=>[name,crypto.cr
 module.exports=function scanner(practice){
  const worker=read('worker.js');
  let scan=read('scan.js');
- if(!practice){
+ if(practice){
+  scan=scan.replace(' // Practice-only sheet tools',()=>read('labs.js')+'\n;\n'+read('batch.js'));
+ }else{
   // No sample data or sample controls in the clinical build.
-  scan=scan.replace(/ function intro\(form\)\{[\s\S]*?\n \}\n function canvas/,' function intro(){}\n function canvas')
+  scan=scan.replace(/ function intro\(form,details\)\{[\s\S]*?\n function canvas/,' function intro(){}\n function canvas')
    .replace(/ function mock\(name\)\{[\s\S]*?\n \}\n function open/,' function open')
    .replace(/^.*oc-demo.*\n/gm,'');
-  if(/oc-demo|function mock|12,5 ng|ảnh mẫu/.test(scan))throw Error('Training code in live scanner');
+  if(/oc-demo|function mock|12,5 ng|ảnh mẫu|attachSheets|parseLabSheet|bs-open/.test(scan))throw Error('Training code in live scanner');
  }
  const code=`(function(){
  'use strict';
@@ -24,5 +26,5 @@ module.exports=function scanner(practice){
  ${scan}
 })();`;
  new vm.Script(worker);new vm.Script(code);
- return '<style>\n'+read('scan.css')+'</style>\n<script>\n'+code+'\n</script>';
+ return '<style>\n'+read('scan.css')+(practice?read('batch.css'):'')+'</style>\n<script>\n'+code+'\n</script>';
 };

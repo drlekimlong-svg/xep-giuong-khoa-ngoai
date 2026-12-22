@@ -1,0 +1,38 @@
+#hc-root .hcf .bs-single{background:white;border-color:#dae6ea}
+#hc-root .hcf .bs-single button{color:#00665d;background:white;border-color:#8bbdb6}
+#hc-root .hcf .bs-intro button,#hc-root .hcf .bs-single button{min-height:44px;min-width:183px}
+#oc-dialog.bs-dialog{width:min(640px,calc(100% - 20px));overflow-wrap:anywhere}
+#oc-dialog.bs-dialog .oc-live{height:min(100vw,48vh);height:min(100vw,48dvh)}
+#oc-dialog.bs-dialog #oc-frame{inset:6% 4%}
+#oc-dialog.bs-dialog #bs-wait{justify-items:center;padding:16px 0}
+#oc-dialog.bs-dialog #bs-status{color:#04655d;text-align:center;font-weight:600}
+#oc-dialog.bs-dialog #bs-tray,#oc-dialog #bs-results,#oc-dialog .bs-section{display:grid;gap:10px}
+#oc-dialog .bs-item{display:grid;grid-template-columns:60px 1fr auto auto;align-items:center;gap:8px;border-top:1px solid #dce8eb;padding:8px 0}
+#oc-dialog .bs-item canvas{display:block;max-height:55px;cursor:pointer;touch-action:auto;margin:auto}
+#oc-dialog .bs-between{display:flex;align-items:center;justify-content:space-between;gap:6px;color:#105953}
+#oc-dialog :is(.bs-between,.bs-item) button{font-size:14px;min-height:38px;padding:7px 10px;color:#07665f}
+#oc-dialog #bs-clear,#oc-dialog .bs-item button:last-child{border:none;color:#974027}
+#oc-dialog .bs-section+.bs-section{margin-top:8px;border-top:3px solid #d0e3e2;padding-top:14px}
+#oc-dialog .bs-proof{max-height:30vh;overflow:auto;border:1px solid #cbdbdd;border-radius:7px;background:#f2f7f7}
+#oc-dialog .bs-proof canvas{margin:auto;width:100%;height:auto;max-height:none;touch-action:auto}
+#oc-dialog .bs-proof.bs-large{max-height:50vh}
+#oc-dialog .bs-proof.bs-large canvas{width:220%;max-width:none}
+#oc-dialog .bs-raw{font-size:14px;color:#156860;cursor:pointer}
+#oc-dialog .bs-raw p{white-space:pre-wrap;color:#2d4651;padding:7px 0}
+#oc-dialog .bs-line{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:4px 8px;border-top:1px solid #dce7ea;padding-top:9px}
+#oc-dialog .bs-line label,#oc-dialog #bs-agree{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}
+#oc-dialog #bs-agree{align-items:flex-start}
+#oc-dialog.bs-dialog input[type=checkbox]{flex:none;width:21px;height:21px;accent-color:#006f65;margin:1px 0 0}
+#oc-dialog .bs-line input[type=text]{width:100%;font:16px/1.3 "Segoe UI",Arial,sans-serif;color:#173743;border:1px solid #82afa9;border-radius:7px;padding:8px;min-height:42px;background:white}
+#oc-dialog .bs-line input:disabled{background:#f1f4f5}
+#oc-dialog .bs-line small{grid-column:1/-1;font-size:13px;color:#506a72;white-space:pre-wrap}
+#oc-dialog .bs-line small.bs-warning{color:#864700;background:#fff6e1;padding:4px 8px;border-radius:4px}
+@media(max-width:500px){
+ #oc-dialog.bs-dialog .oc-actions{flex-wrap:wrap}
+ #oc-dialog #bs-review .oc-actions button{flex:1 1 100%}
+ #oc-dialog #bs-review .oc-actions button#bs-insert{order:-1}
+ #oc-dialog .bs-item{grid-template-columns:48px 1fr auto auto;gap:4px}
+ #oc-dialog :is(.bs-between,.bs-item) button{min-height:44px}
+ #oc-dialog .bs-line label{min-height:44px}
+}
+@media print{#hc-root .hcf .oc-intro{display:none!important}}

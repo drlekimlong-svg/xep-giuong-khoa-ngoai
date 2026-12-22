@@ -54,7 +54,7 @@ async function run(browser,width){
  const source=host+prefix+'quet-chu.html';
  try{
   await page.goto(source);
-  await $('.oc-intro button').click();await checkLayout();
+  await $('.bs-single button').click();await checkLayout();
   assert.equal(traffic.length,0);
   assert.equal(await $('#oc-label').textContent(),'Xét nghiệm');
   await read();

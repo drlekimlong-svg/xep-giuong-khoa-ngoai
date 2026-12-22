@@ -30,10 +30,10 @@ window.hcScan=(()=>{
   b.onclick=()=>open(row,key());
   top.insertBefore(b,top.querySelector('select, [data-remove]'));
  }
- function intro(form){
+ function intro(form,details){
   if(!form.querySelector('[data-scan]'))return;
   const panel=make('div');panel.className='oc-intro';
-  panel.innerHTML=`<div><strong>Đọc kết quả từ ảnh</strong><p>Chọn “Quét chữ” ngay tại ô cần điền. Ảnh được xử lý trên máy. Chỉ thử với ca giả.</p></div><button type="button">${icon}Thử với ảnh mẫu</button>`;
+  panel.innerHTML=`<div><strong>Quét một dòng</strong><p>Chọn “Quét chữ” cạnh ô cần điền hoặc thử một dòng có sẵn.</p></div><button type="button">${icon}Thử với ảnh mẫu</button>`;
   panel.querySelector('button').onclick=()=>{
    const rows=[...form.querySelectorAll('.hcf-row')];
    const row=rows.find(r=>/^(Xét nghiệm|Nội soi|Siêu âm tuyến giáp)$/.test(r.querySelector('[data-fixed]')?.textContent))||rows[0];
@@ -42,7 +42,9 @@ window.hcScan=(()=>{
    document.getElementById('oc-demo')?.click();
   };
   form.querySelector('.hcf-intro').after(panel);
+  attachSheets(form,details,panel);
  }
+ // Practice-only sheet tools
  function canvas(w,h){const c=make('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c}
  function mock(name){
   const line=({
