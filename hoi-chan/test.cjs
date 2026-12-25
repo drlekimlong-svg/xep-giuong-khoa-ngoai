@@ -13,7 +13,12 @@ const src = pathToFileURL(path.resolve(__dirname, 'HoiChan-UngThu-3.0.html')).hr
   page.setDefaultTimeout(3000);
   page.on('pageerror', e => { errors.push(e.message); console.error('pageerror', e.message, e.stack); });
   page.on('console', msg => { if(msg.type()==='error') errors.push(msg.text()); });
-  page.on('dialog', async d => { errors.push(d.message()); await d.dismiss(); });
+  // Mọi câu hỏi ngoài dự kiến đều là lỗi. expected chờ đúng một câu hỏi rồi bấm OK.
+  let expected = null;
+  page.on('dialog', async d => {
+    if (expected && expected.test(d.message())) { expected = null; return d.accept(); }
+    errors.push(d.message()); await d.dismiss();
+  });
   await page.route(/^https?:/, r => { errors.push(r.request().url()); return r.abort(); });
   const $ = sel => page.locator('#hc-root ' + sel);
   const click = sel => $(sel).first().click();
@@ -142,7 +147,9 @@ const src = pathToFileURL(path.resolve(__dirname, 'HoiChan-UngThu-3.0.html')).hr
     await click('[data-preview]');
     assert.equal(await $('.hcn-preview').isVisible(),false);
     await click('.hcn-defer [data-reason]');
+    expected=/sẽ bỏ chẩn đoán, ý kiến và kết luận/;
     await finish();
+    assert.equal(expected,null,'Must warn before dropping typed opinions');
     const third=await get(3);
     assert.equal(third.note.outcome,'deferred');
     assert.ok(third.note.plan);

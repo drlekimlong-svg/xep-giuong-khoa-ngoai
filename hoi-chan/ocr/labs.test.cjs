@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const code = fs.readFileSync(path.join(__dirname,'labs.js'),'utf8');
-const {parseLabSheet:parse,labKey} = new Function('"use strict";\n'+code+'\nreturn {parseLabSheet,labKey};')();
+const {parseLabSheet:parse,labKey,sheetHeader,sheetOwner} = new Function('"use strict";\n'+code+'\nreturn {parseLabSheet,labKey,sheetHeader,sheetOwner};')();
 const aliases = [
   [' CA19.9 ','CA 19-9'],['CA199','CA 19-9'],['CA 19–9','CA 19-9'],['ca 19 - 9','CA 19-9'],
   ['AFP','AFP'],['AFP-L3','AFP-L3'],['Hb','HGB'],['Hb A1c','HbA1c'],['HbA1c','HbA1c'],
@@ -114,6 +114,35 @@ for (const input of ambiguous) {
   assert.equal(rows.length,1,input);
   assert.ok(rows[0].label && rows[0].warning && rows[0].value==='' && rows[0].raw===input,input);
 }
+// Nghi mất dấu phẩy: vẫn đưa số máy đọc được, kèm lời nhắc. Có dấu phẩy, dấu < > hoặc số hợp lý thì không nhắc.
+for(const [raw,value] of [['CEA 125 ng/mL 0 - 5','125 ng/mL'],['K+ 41 mmol/L 3,5 - 5,1','41 mmol/L'],['Glucose 61 mmol/L','61 mmol/L'],
+  ['TSH 14 mIU/L 0,4 - 4','14 mIU/L'],['Creatinin 976 umol/L 53 - 106','976 umol/L'],['CA 19-9 245 U/mL < 37','245 U/mL']]){
+  const [r]=parse(raw);assert.equal(r.value,value,raw);assert.match(r.warning,/dấu phẩy/,raw);
+}
+for(const raw of ['CEA 12,5 ng/mL 0 - 5','AFP > 100 ng/mL 0 - 7','Glucose 96 mg/dL 70 - 100','AST 45 U/L 0 - 40','PLT 200 G/L 150 - 400','eGFR 88 mL/min/1.73m² > 60','Ure 6 mmol/L 2,5 - 7,5'])
+  assert.equal(parse(raw)[0].warning,'',raw);
+// Đầu phiếu: chỉ để nhắc nhầm người, nhầm ngày, nhầm mẫu.
+const dau=sheetHeader('Họ tên: NGƯỜI BỆNH GIÁ HAI Ñ Mã BN: 99900087 „ Năm sinh: 1957\nLoại mâu: Máu Ngày lây mâu: 8/12/2026 06:15\nCEA 5 ng/mL');
+assert.deepEqual([dau.code,dau.date,dau.name,dau.other],['99900087','08/12/2026','nguoi benh gia hai','']);
+const chu=(name,hisCode)=>sheetOwner(dau,{name,hisCode});
+assert.deepEqual(chu('Ai cũng được','99900087'),{same:true});
+assert.match(chu('Người Bệnh Giả Hai','99900011').alert,/99900087.*99900011/);
+assert.deepEqual(chu('Người Bệnh Giả Hai',''),{same:true});
+assert.match(chu('Người Bệnh Khác','').alert,/NGUOI BENH GIA HAI/);
+assert.deepEqual(sheetOwner(sheetHeader('CEA 5 ng/mL'),{name:'Người Bệnh Khác',hisCode:'99900011'}),{same:false});
+assert.equal(sheetHeader('TỔNG PHÂN TÍCH NƯỚC TIỂU').other,'nuoc tieu');
+assert.equal(sheetHeader('Dịch vụ: xét nghiệm máu').other,'');
+assert.equal(sheetHeader('Miễn dịch bằng điện hóa phát quang').other,'');
+for (const mau of ['Dịch báng','Dịch cổ trướng','Dịch cổ chướng','Dịch chọc dò']) assert.ok(sheetHeader('Loại mẫu: '+mau).other,mau);
+assert.equal(sheetHeader('Thời gian lấy mẫu: 06:15 ngày 28/12/2026').date,'28/12/2026');
+assert.equal(sheetHeader('Họ tên người bệnh: TRẦN VĂN MẪU').name,'tran van mau');
+for (const ky of ['ThS.','BSCKII.','BSCKIl','CNĐD','PGS. TS.']) assert.equal(sheetHeader('Trưởng khoa xét nghiệm\nHọ tên: '+ky+' Lê Văn Ký').name,'',ky);
+const ha={name:'Nguyễn Thị Hà',hisCode:''};
+assert.match(sheetOwner(sheetHeader('Họ tên: NGUYỄN THỊ HẠNH'),ha).alert,/HANH/);
+assert.equal(sheetOwner(sheetHeader('Họ tên: NGUYỄN THỊHÀ  Nam'),ha).same,true);
+assert.match(parse('CA 19-9 45 U/mL 0 - 37')[0].warning,/dấu phẩy/);
+assert.match(parse('CEA 13 ng/mL')[0].warning,/dấu phẩy/);
+assert.equal(parse('CA 125 20 U/mL 0 - 35')[0].warning,'');
 const nonLabs = [
   'Mã BN: 0025689','Họ tên: Nguyễn A','Phòng 307 Giường 05','Ngày trả 17/12/2026',
   '10/12/2026 AFP 2,8 ng/mL','19-9-2027','Ghi chú: AFP 2.4 ng/mL','Mã xét nghiệm: CEA',

@@ -27,6 +27,9 @@
 #oc-dialog .bs-line input:disabled{background:#f1f4f5}
 #oc-dialog .bs-line small{grid-column:1/-1;font-size:13px;color:#506a72;white-space:pre-wrap}
 #oc-dialog .bs-line small.bs-warning{color:#864700;background:#fff6e1;padding:4px 8px;border-radius:4px}
+#oc-dialog .bs-who{background:#eef7f5;border-radius:7px;padding:9px 12px;font-weight:600;color:#0a4d45}
+#oc-dialog .bs-head{font-size:14px;color:#506a72;margin:0}
+#oc-dialog :is(.bs-alert,.bs-line small.bs-alert){color:#8f1d12;background:#fdeae7;border-left:4px solid #c5372a;padding:8px 11px;border-radius:4px;font-weight:600;font-size:14px;margin:0}
 @media(max-width:500px){
  #oc-dialog.bs-dialog .oc-actions{flex-wrap:wrap}
  #oc-dialog #bs-review .oc-actions button{flex:1 1 100%}

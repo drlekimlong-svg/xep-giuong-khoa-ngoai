@@ -23,6 +23,42 @@ Các địa chỉ này cùng một trang web nên trên cùng một máy, bản 
 
 ---
 
+## 3.4-thu1 — 25/12/2026 — Hội chẩn người bệnh ngoài khoa, sửa 14 lỗi
+
+- **File:** `phien-ban/v3.4-thu1/XepGiuong_KhoaNgoai.html` · nhãn git `v3.4-thu1`. Số 3.3 chỉ là tên trang tập huấn đại tràng, không có bản app 3.3.
+- **Bối cảnh:** bác sĩ yêu cầu ngày 25/12/2026 sau đợt kiểm tra bản 3.2-thu1: sửa 14 lỗi; ảnh có tên người bệnh thì chỉ nhắc, vẫn làm tiếp được; hội chẩn được cả người bệnh ở phòng khám, khoa khác.
+- **Máy chủ:** phải chạy lại `supabase/hoi-chan-3.sql` **trước khi** đưa bản này lên web. Bản web 3.2 vẫn chạy được với SQL mới. Chạy lại không mất phiếu cũ.
+
+**Mới:**
+
+1. **Người bệnh ngoài khoa:** Đăng ký ca → "Người bệnh ngoài khoa", chọn nơi gửi, gõ họ tên, năm sinh, giới, mã BN nếu có. Không cần giường. Hẹn lại, chốt, trình chiếu như người bệnh trong khoa. Khi vào khoa, cùng mã BN và họ tên thì tự nối phiếu cũ, chưa có mã thì app hỏi.
+2. **Quét phiếu chỉ nhắc, không chặn:** ảnh có tên, mã khác, ngày khác hoặc loại mẫu là dịch, nước tiểu thì hiện dòng nhắc, bác sĩ vẫn điền được. Đầu bảng ghi rõ đang nhập cho ai. Số nghi mất dấu phẩy được nhắc ngay ở dòng đó.
+
+**Sửa:**
+
+3. Hai máy cùng lưu thì ghép phần không trùng; trùng thì hỏi, chữ đang gõ không mất. Mất mạng đúng lúc lưu rồi bấm lại không sinh phiếu thứ hai.
+4. Điều dưỡng sửa tên, gắn mã, đổi ngày vào khoa thì phiếu vẫn theo đúng người. Tuổi, giới, giường luôn lấy từ sơ đồ.
+5. Đổi nhóm bệnh không xóa kết quả đã nhập. "Chưa kịp bàn" không xóa ý kiến đã ghi.
+6. Rời trang, quay lại, đăng xuất khi còn chữ chưa lưu thì hỏi trước. Máy chủ đăng nhập lỗi tạm thì không bị đuổi ra. Đăng xuất chỉ ở máy đang dùng.
+7. Kho hội chẩn có bản lưu mỗi ngày, giữ 60 ngày.
+8. App mở vào buổi gần nhất có lịch hoặc có ca, không mặc định thứ Hai nếu đã có buổi khác; nhắc ca của buổi trước chưa chốt; dời hoặc gộp được cả buổi.
+9. "Hội chẩn lại" ghi rõ kết quả cũ là của ngày nào, quét số mới ghi đè được.
+10. Nối các lần hội chẩn của cùng người bệnh qua nhiều đợt nằm viện.
+11. Danh sách trình ca ghi "Đang đi mổ", "Đã mổ", "Đã ra khoa", "Đã tử vong".
+12. Mã BN gắn nhầm rồi được trả lại cho người khác thì phiếu vẫn ở với đúng người đã đăng ký. Đổi tên tài khoản chủ trì, thư ký giữa buổi vẫn chốt được các ca còn lại.
+13. Hai thẻ cùng trình duyệt, hai tài khoản: đăng nhập, hết phiên hay đăng xuất ở thẻ này không đóng phiếu đang gõ ở thẻ kia.
+14. Nút "Rút về nháp" có ghi lý do. Lời báo của máy chủ hiện nguyên câu.
+
+**Đã thử:** 8 bộ kiểm thử, trong đó 31 tình huống nhiều máy cùng làm chạy với SQL thật trên cơ sở dữ liệu tạm, tên giả. Soát chéo độc lập hai lượt, các lỗi tìm ra trong phần hội chẩn đã sửa.
+
+**Hạn chế, chưa thử:**
+
+- Chưa thử trên iPhone, iPad, máy Windows 7 ở quầy khoa, phiếu xét nghiệm thật của bệnh viện.
+- Lời nhắc mất dấu phẩy không bắt được mọi số đọc sai, vẫn phải so từng dòng với phiếu.
+- Chưa có buổi nào được lên lịch thì app điền thứ Hai.
+- Sơ đồ giường: mạng rớt đúng lúc lưu thì app báo "CHƯA được lưu" dù máy chủ đã nhận. Lỗi có từ trước, để bản sau.
+- Thẻ còn mở bản 3.2 vẫn có thể làm mất ý kiến khi chọn "Chưa kịp bàn": sau khi đưa bản mới lên, mọi người bấm Tải lại.
+
 ## 3.2-thu1 — 22/12/2026 — Quét cả phiếu xét nghiệm trong bản dùng chung
 
 - Thêm **Quét cả phiếu** dưới phần chọn ngày, bác sĩ và nhóm bệnh. Chụp liên tiếp hoặc chọn tối đa 5 ảnh, cắt, xoay, bỏ ảnh và đọc từng bảng trên thiết bị.

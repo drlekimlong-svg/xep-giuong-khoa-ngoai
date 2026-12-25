@@ -1,2 +1,2 @@
-3.2-thu1
-Hội chẩn ung thư có thêm Quét cả phiếu. Chụp hoặc chọn tối đa 5 ảnh, đối chiếu và tích từng chỉ số trước khi điền. Vẫn có thể Quét chữ riêng từng ô.
+3.4-thu1
+Hội chẩn được người bệnh ngoài khoa (phòng khám, khoa khác). Hai máy cùng ghi thì ghép lại, không mất chữ. Quét phiếu nhắc khi ảnh có tên người khác hoặc số nghi mất dấu phẩy, vẫn điền tiếp được.

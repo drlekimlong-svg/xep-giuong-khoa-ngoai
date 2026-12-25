@@ -35,7 +35,7 @@ const labRules = [
     ['HBsAg', /hbsag/], ['Anti-HCV', /anti[ -]?hcv/],
     ['LDH', /ldh/], ['Lipase', /lipase/], ['Amylase', /amylase/],
     ['Cholesterol toàn phần', /cholesterol (?:toan phan|tp)|total cholesterol/],
-    ['HDL-C', /hdl[ -]?c/], ['LDL-C', /ldl[ -]?c/], ['Triglycerid', /triglycerides?/],
+    ['HDL-C', /hdl[ -]?c/], ['LDL-C', /ldl[ -]?c/], ['Triglycerid', /triglycerid(?:es?)?/],
     ['Acid uric', /acid uric|axit uric|uric acid/], ['Ferritin', /ferritin/]
 ].map(([name,re]) => [name,new RegExp('^(?:'+re.source+')(?![a-z0-9_])'),
   new RegExp('^(?:'+re.source+')'+(labDifferential.test(name)?' *([%#])?':'')+'$')]);
@@ -48,6 +48,43 @@ function labKey(input) {
     if (match) return label+(match[1] || '');
   }
   return '';
+}
+
+// Các chỉ số có giá trị nhỏ. Hiện số nguyên từ hai chữ số thì nhiều khả năng máy bỏ sót dấu phẩy.
+// Dấu ấn ung thư gần như luôn in có số lẻ. Số nguyên cao, hoặc số nguyên 2–3 chữ số không có giới hạn để so, thì cũng nhắc.
+const labMarker = /^(?:CEA|AFP|CA )/;
+const labSmall = /^(?:K\+|Ca toàn phần|Ca ion hóa|Ure|Glucose|TSH|FT3|FT4|INR|Bilirubin trực tiếp)$/;
+// Không sửa số thay bác sĩ, chỉ nhắc so lại dấu phẩy ở đúng dòng nghi ngờ.
+function labDoubt(label, number, units, reference) {
+  if (/[.,]/.test(number)) return '';   // còn dấu phẩy thì không phải lỗi này
+  const value = Number(number), upper = Number((/(\d+(?:[.,]\d+)?)\D*$/.exec(reference || '') || [])[1]?.replace(',','.'));
+  if (upper > 0 && value > 1.5*upper && !/>|≥/.test(reference))
+    return `Cao gấp ${String(Math.round(value/upper*10)/10).replace('.',',')} lần giới hạn trên của phiếu. So lại dấu phẩy.`;
+  if (labMarker.test(label) && number.length > 1 && (upper ? value > upper : value < 1000)) return 'Có thể mất dấu phẩy. So lại với phiếu.';
+  if (labSmall.test(label) && number.length > 1 && !/mg/i.test(units)) return 'Có thể mất dấu phẩy. So lại với phiếu.';
+  return '';
+}
+
+// Phần đầu phiếu, chỉ để nhắc nhầm người, nhầm ngày, nhầm mẫu. Không đưa ra khỏi hộp quét.
+function sheetHeader(text) {
+  const s = labFold(String(text ?? '')).replace(/[ \t]+/g,' ');
+  const code = /\bm[a-z] ?(?:bn|nb|benh nhan|nguoi benh|y te)\b[^a-z0-9\n]{0,6}(\d{8,10})\b/.exec(s);
+  const date = /\bl[a-z]y m[a-z]u[^\d\n]{0,12}(?:\d{1,2}[:h]\d{2}(?::\d{2})?[^\d\n]{0,6})?(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/.exec(s);
+  // Không lấy chữ của nhãn (“Họ tên người bệnh:”) và tên người ký (“Họ tên: BS …”).
+  const name = /\b(?:ho (?:va )?ten(?: (?:benh nhan|nguoi benh|bn))?|ten (?:benh nhan|nguoi benh|bn))\b[^a-z\n]{0,4}(?!(?:benh nhan|nguoi benh|bn) ?[:.]|(?:bac si|bs\w*|pgs|ths|ts|cn\w*|ktv)\b)([a-z][a-z ]{2,40})/.exec(s);
+  const other = /nuoc tieu|\bdich (?:o bung|mang|nao|khop|dan luu|mat|da day|bang|co (?:tr|ch)uong|choc|tuy)/.exec(s.replace(/\b(?:mien|muc) dich/g,''));
+  return {text:s, code:code?code[1]:'', date:date?[date[1].padStart(2,'0'),date[2].padStart(2,'0'),date[3]].join('/'):'',
+    name:name?name[1].replace(/ (?:[a-z] )?(?:m[a-z] (?:bn|nb|benh|nguoi|y)|nam sinh|ngay sinh|gioi|tuoi).*$/,'').trim():'', other:other?other[0]:''};
+}
+// So đầu phiếu với người bệnh đang mở. same = phiếu có tên hoặc mã của đúng người này.
+function sheetOwner(header, patient) {
+  const name = labFold(String(patient.name || '')).replace(/\s+/g,' ').trim(), code = String(patient.hisCode || '').trim();
+  // Hết chữ ở cuối tên, để “Nguyễn Thị Hà” không khớp với “Nguyễn Thị Hạnh”.
+  const named = !!name && new RegExp('(?:^|[^a-z])'+name.replace(/[^a-z0-9 ]/g,'.').replace(/ /g,' ?')+'(?![a-z])').test(header.text);
+  if (code && header.code) return header.code===code ? {same:true} : {alert:`Phiếu trong ảnh ghi mã BN ${header.code}, khác mã ${code} của người bệnh đang mở.`};
+  if (named) return {same:true};
+  if (name && header.name) return {alert:`Phiếu trong ảnh ghi tên “${header.name.toUpperCase()}”, khác tên người bệnh đang mở.`};
+  return {same:!!(header.code || header.name)};
 }
 
 // Tách từng dòng độc lập. Không sửa ký tự OCR, tra khoảng bình thường,
@@ -91,7 +128,7 @@ function parseLabSheet(text) {
       rest = rest.slice(1).trim();
     }
     const undecided = (message=warn) => output.push({label,value:'',raw,warning:message});
-    const emit = value => output.push({label,value,raw,warning:''});
+    const emit = (value,warning='') => output.push({label,value,raw,warning});
     if (raw.length>1500) { undecided(); continue; }
 
     const description = fold(rest).match(/^(?:\[(?:mau|huyet thanh|huyet tuong)\]|\((?:mau|huyet thanh|huyet tuong|dinh tinh|dinh luong)\)|mau\b|huyet thanh\b|huyet tuong\b)\s*/);
@@ -129,11 +166,11 @@ function parseLabSheet(text) {
       units=afterValue.name;
       rest=skip(rest.slice(afterValue.size));
     }
-    let hasReference=false;
+    let hasReference=false, limits='';
     if (rest) {
       const reference = fold(rest).match(ref)?.[0];
       if (!reference) { undecided(); continue; }
-      hasReference=true;
+      hasReference=true;limits=reference;
       rest=skip(rest.slice(reference.length));
       const after=readUnit(rest);
       if (after) {
@@ -161,7 +198,7 @@ function parseLabSheet(text) {
         label += suffix;
       } else if (units && !label.endsWith(suffix || '?')) { undecided(); continue; }
     }
-    emit(value+(units?' '+units:''));
+    emit(value+(units?' '+units:''),operator?'':labDoubt(label,number,units,limits));
   }
   return output;
 }

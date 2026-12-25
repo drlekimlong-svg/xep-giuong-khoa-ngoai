@@ -97,7 +97,9 @@ async function test(){
     for(const stmt of [
       "insert into public.hc_v3(id) values ('khoa-ngoai')",'delete from public.hc_v3',
       'update public.hc_v3 set version=20','update public.hc_v3 set id=id',
-      'select * from private.hc_v3_audit','delete from private.hc_v3_audit'
+      'select * from private.hc_v3_audit','delete from private.hc_v3_audit',
+      'select * from private.hc_v3_backup','delete from private.hc_v3_backup',
+      "select private.hc_v3_keep(1,'{}',null)"
     ]) await assert.rejects(()=>run(stmt),{code:'42501'});
   }
   console.log('02 RLS, team RPC, account flags, column privileges, no audit access');
@@ -206,6 +208,88 @@ async function test(){
   assert.equal(await read(),undefined);
   assert.deepEqual(await patch(state.version,state.data),[]);
   console.log('06 deferred, agreed, no fake conclusions or post-approval tasks, password reset');
+  // 07. Điều dưỡng sửa tên, gắn mã BN: phiếu chưa chốt nhận tên mới của sơ đồ, phiếu đã chốt giữ nguyên.
+  await staff(1,'must_change=false');
+  const p89={id:89,name:'Ca giả lập 3',hisCode:'',admittedAt:'2027-01-10'};
+  await setWard({...ward,patients:[patient,p89]});
+  await login(2);
+  state=await next(state,d=>{d.cases.push({...first,id:5,patient:p89});d.seq++;});
+  const coded={...p89,name:'Ca Giả Lập Ba',hisCode:'999000089'};
+  await blocked(state,d=>{d.cases[4].patient=coded;},/không khớp/);
+  await setWard({...ward,patients:[patient,coded]});
+  await login(2);
+  state=await next(state,d=>{d.cases[4].question='Sửa khi phiếu còn tên cũ';});
+  state=await next(state,d=>{d.cases[4].patient=coded;});
+  await setWard({...ward,patients:[patient,coded],discharged:[{...other,hisCode:'999000088'}]});
+  await login(2);
+  await blocked(state,d=>{d.cases[4].patient={...other,hisCode:'999000088'};},/không khớp/); // người khác
+  const signedCase=d=>d.cases.find(c=>c.id===1);
+  await setWard({...ward,patients:[{...patient,name:'Tên đã sửa'},coded]});
+  await login(2);
+  await blocked(state,d=>{signedCase(d).patient.name='Tên đã sửa';},/đã chốt/);
+  // Ra viện rồi vào lại: đợt mới nối với phiếu đã chốt nhờ cùng mã BN. Khác mã hoặc thiếu mã thì không nối.
+  const again={id:90,name:'Tên đã sửa',hisCode:patient.hisCode,admittedAt:'2027-02-01'};
+  const noCode={id:91,name:'Không mã',hisCode:'',admittedAt:'2027-02-01'};
+  await setWard({...ward,patients:[again,coded,noCode]});
+  await login(2);
+  const link={day:'2027-02-08',previousId:1,question:'Đợt sau',details:[],status:'ready'};
+  await blocked(state,d=>{d.cases.push({...link,id:6,patient:coded});d.seq++;},/không khớp/);
+  await blocked(state,d=>{d.cases.push({...link,id:6,patient:noCode});d.seq++;},/không khớp/);
+  state=await next(state,d=>{d.cases.push({...link,id:6,patient:again});d.seq++;});
+  console.log('07 ward corrections reach open cases only, readmission linked by hospital code');
+  // 08. Người bệnh ngoài khoa.
+  const out={id:1800000000001,name:'Người Ngoài Khoa',hisCode:'',admittedAt:'',from:'Phòng khám',gender:'F',yob:1960};
+  const ask=(p,o={})=>d=>{d.cases.push({...first,id:7,patient:p,day:'2027-02-08',...o});d.seq++;};
+  for(const bad of [{...out,from:' '},{...out,name:''},(({from,...p})=>p)(out)]) await blocked(state,ask(bad),/họ tên và nơi gửi/);
+  await blocked(state,ask({...out,id:87000}),/sơ đồ khoa/);
+  await blocked(state,ask({...out,id:89,name:'Mượn số giường'}),/không khớp/);
+  state=await next(state,ask(out));
+  state=await next(state,d=>{Object.assign(d.cases[6].patient,{name:'Người Ngoài Khoa Đúng Tên',hisCode:'999000777',from:'Khoa Nội'});});
+  await blocked(state,d=>{d.cases[6].patient.name=' ';},/họ tên và nơi gửi/);
+  // Sau đó nhập khoa: phiếu chưa chốt chuyển sang hồ sơ trên sơ đồ khi cùng mã BN.
+  const admitted={id:92,name:'Người Ngoài Khoa Đúng Tên',hisCode:'999000777',admittedAt:'2027-02-03'};
+  await setWard({...ward,patients:[again,coded,{...admitted,hisCode:''}]});
+  await login(2);
+  await blocked(state,d=>{d.cases[6].patient={...admitted,hisCode:''};},/không khớp/);
+  await setWard({...ward,patients:[again,coded,admitted]});
+  await login(2);
+  await blocked(state,d=>{d.cases[6].patient={...admitted,admittedAt:'2027-02-02'};},/không khớp/);
+  state=await next(state,d=>{d.cases[6].patient=admitted;});
+  // Chốt và hẹn lại cho người ngoài khoa không cần sơ đồ giường.
+  state=await next(state,ask(out,{id:8}));
+  await staff(3,'active=true');
+  await login(3);
+  state=await next(state,d=>{d.sessions['2027-02-08']={...officers,time:'07:30',duration:90};});
+  await login(1);
+  state=await next(state,d=>{
+    d.cases[7].note={...review,nextDay:'2027-02-15',tasks:[],recordedBy:uid(1)};
+    d.cases.push({...link,id:9,previousId:8,day:'2027-02-15',patient:out,status:'waiting'});d.seq++;
+  });
+  await blocked(state,d=>{d.cases[7].patient.name='Đổi sau khi chốt';},/đã chốt/);
+  console.log('08 outside patients: name and place required, reserved ids, later admission, sign and revisit');
+  // 09. Bản lưu và lấy lại bằng quyền chủ dự án.
+  await admin();
+  const keep=await run('select version,data from private.hc_v3_backup order by version');
+  assert.deepEqual(keep,[{version:1,data:initial}],'One copy per day, taken before the first save');
+  await run("update private.hc_v3_backup set day=day-61");
+  await login(2);
+  const beforeSave=state;
+  state=await next(state,d=>{d.cases[4].summary='Lần lưu đầu ngày sau';});
+  await admin();
+  const kept=await run('select version,data from private.hc_v3_backup');
+  assert.deepEqual(kept,[{version:beforeSave.version,data:beforeSave.data}],'Copies older than 60 days are pruned');
+  await run("select set_config('request.jwt.claim.sub','',false)");
+  await assert.rejects(()=>run(`update public.hc_v3 set data='{"seq":3,"cases":[{"id":9}],"sessions":{}}'`),/không hợp lệ/);
+  const older={...clone(beforeSave.data),seq:8,cases:beforeSave.data.cases.filter(c=>c.id<8)};
+  await run('update public.hc_v3 set data=$1::jsonb',[JSON.stringify(older)]);
+  const restored=await read();
+  assert.deepEqual(restored,{id:'khoa-ngoai',version:state.version+1,data:{...older,seq:state.data.seq}},'Never reissue a number');
+  assert.deepEqual(await run('select version,data from private.hc_v3_backup order by version desc limit 1'),[{version:state.version,data:state.data}],'Restoring keeps what it replaced');
+  assert.deepEqual(await run('select actor from private.hc_v3_audit order by version desc limit 1'),[{actor:null}]);
+  await login(2);
+  await blocked(restored,d=>{d.seq=8;},/không được lùi/);
+  state=await next(restored,d=>{d.cases.push({...first,id:10,patient:coded,day:'2027-03-01'});d.seq=11;});
+  console.log('09 daily copy, pruning, owner restore, numbers never reused, saving continues after a restore');
   console.log('PASS');
 }
 test().catch(e=>{ console.error(e.code,e.message,e.where,e.stack?.slice(0,900));process.exitCode=1; }).finally(()=>db.close());

@@ -27,6 +27,11 @@
 #hc-root .hcf .hcf-identifiers { display: flex; flex-wrap: wrap; gap: 5px 22px; }
 #hc-root .hcf .hcf-identifiers strong { color: var(--hc-teal); }
 #hc-root .hcf .hcf-caution { color: #754b00; font-weight: 600; }
+#hc-root .hcf .hcf-outside { grid-template-columns: repeat(auto-fit,minmax(150px,1fr)); gap: 10px 14px; }
+#hc-root .hcf .hcf-outside label small { font-weight: 400; color: var(--hcf-muted); }
+#hc-root .hcf .hcf-outside :is(p,.hcf-known) { grid-column: 1/-1; margin: 0; }
+#hc-root .hcf .hcf-known { background: #fff2d9; color: #754b00; padding: 9px 12px; border-radius: 6px; font-weight: 600; }
+#hc-root .hcf .hcf-known button { width: auto; margin-left: 6px; font-weight: 600; }
 #hc-root .hcf label.hcf-check { display: flex; align-items: center; gap: 9px; cursor: pointer; }
 #hc-root .hcf .hcf-check input[type=checkbox] {
   min-height: 18px; height: 18px; width: 18px; accent-color: var(--hc-teal); flex: none;

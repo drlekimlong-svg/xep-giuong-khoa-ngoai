@@ -69,7 +69,7 @@ async function startPostgres(){
       assert.deepEqual(await wardSnapshot(),before,'Original ward changed in SQL');
       assert.deepEqual(await read(actors.doctor),[row]);
       const audit=(await db.query('select version,actor from private.hc_v3_audit order by version')).rows;
-      const expected=['doctor','doctor','scribe','doctor','scribe','doctor'];
+      const expected=['doctor','doctor','scribe','doctor','doctor','scribe','doctor'];
       if(includingFollowup)expected.push('doctor','doctor'); // draft, then explicit submission
       assert.deepEqual(audit,expected.map((who,i)=>({version:i+2,actor:actors[who].user_id})));
       console.log('PASS: PostgreSQL stored the signed UI record; actor/version audit, triggered updates and ward snapshot verified.');
@@ -82,6 +82,7 @@ const raw = fs.readFileSync(path.join(root,file.slice(1)),'utf8');
 assert.match(raw,config,'Missing CLOUD_DEFAULT. Review mocking before running.');
 const html = raw.replace(config,"var CLOUD_DEFAULT = {url: '"+host+"', key: 'mock-publishable-only'};");
 const log = [], errors = [], dialogs = [];
+const merged='QA-HC-003 Mẫu xung đột.', elsewhere='QA-HC-007 Máy khác bổ sung.';
 let rejectNext = '', moduleReady=true, step = 'initialize';
 const assetPrefix='/hoi-chan/ocr/v31/';
 const ocrResources=()=>log.filter(x=>x.pathname.startsWith(assetPrefix));
@@ -168,8 +169,9 @@ const offlineGuard = async route => {
       if(sql){
         const expected=Number(params.get('version').slice(3));
         if(fault==='conflict'){
-          // A second session performs a no-op save, advancing the SQL version.
-          const [newer]=await sql.patch(actors.scribe,row.version,row.data);
+          // A second session fills in another field first, advancing the SQL version.
+          const data=structuredClone(row.data);data.cases[0].update=elsewhere;
+          const [newer]=await sql.patch(actors.scribe,row.version,data);
           assert.equal(newer.version,row.version+1);
           Object.assign(row,newer);
         }
@@ -181,7 +183,7 @@ const offlineGuard = async route => {
         }
         return json(saved);
       }
-      if(fault==='conflict')row.version++;
+      if(fault==='conflict'){row.version++;row.data=structuredClone(row.data);row.data.cases[0].update=elsewhere;}
       if(params.get('version')!=='eq.'+row.version)return json([]);
       row.version++; row.data=body.data;
       return json([row]);
@@ -332,10 +334,11 @@ const offlineGuard = async route => {
       due:r.querySelector('[data-due]')?.value||''
     })));
     const prior=await details();
-    assert.deepEqual(prior.filter(d=>d.value),signed.details);
+    const [y,m,dd]=signed.day.split('-'),aged=signed.details.map(d=>({...d,value:d.value+` (theo phiếu hội chẩn ${dd}/${m}/${y})`}));
+    assert.deepEqual(prior.filter(d=>d.value),aged,'Old results must carry their meeting date');
     assert.ok(prior.some(d=>d.label==='CEA'&&d.value.includes('QA-HC-005')));
     const reviewed={label:'AFP',value:'26,50 ng/mL',status:'',due:''};
-    const expected=[...signed.details,reviewed];
+    const expected=[...aged,reviewed];
     await field('question').fill('QA-HC-006 Đối chiếu các kết quả bổ sung?');
     await confirm();
     scanning=true;
@@ -378,7 +381,8 @@ const offlineGuard = async route => {
       assert.ok(await ok.isDisabled()&&!(await ok.isChecked())&&await insert.isDisabled());
       for(const label of ['AFP','CEA','AST'])assert.equal(await lines(label).count(),2);
       for(const i of [0,1]){
-        assert.ok(await boxes('CEA').nth(i).isDisabled()&&await inputs('CEA').nth(i).isDisabled());
+        assert.ok(await boxes('CEA').nth(i).isEnabled()&&!await boxes('CEA').nth(i).isChecked(),'A new result may replace a carried-over one, only when ticked');
+        assert.match(await lines('CEA').nth(i).innerText(),/Kết quả cũ/);
         assert.match(await inputs('AFP').nth(i).inputValue(),/^26[,.]5\s*ng\s*\/\s*ml$/i);
       }
       await boxes('AST').first().check();
@@ -484,16 +488,17 @@ const offlineGuard = async route => {
     assert.equal(row.version,3);assert.equal(row.data.cases[0].question,changed);
     assert.equal(row.data.cases.length,1);
     await clean();
-    mark('04. Conflict must not blindly retry on a newer version');
-    await fire('edit');await field('question').fill('QA-HC-003 Mẫu xung đột.');await confirm();
+    mark('04. Another computer saved first: keep both changes, save once on the newer version');
+    await fire('edit');await field('question').fill(merged);await confirm();
     rejectNext='conflict';
-    const conflict=page.waitForResponse(res=>res.request().method()==='PATCH' && new URL(res.url()).pathname===HC);
-    await send();await conflict;
-    await page.waitForFunction(()=>!document.querySelector('.hcf-send')?.disabled);
-    assert.equal(row.version,4);assert.equal(row.data.cases[0].question,changed);
+    await send();await hc('.hc-detail').waitFor();
+    assert.equal(row.version,5);assert.equal(row.data.cases.length,1);
+    assert.equal(row.data.cases[0].question,merged);
+    assert.equal(row.data.cases[0].update,elsewhere,'The other computer lost its change');
+    assert.ok(!dialogs.some(t=>/Máy khác vừa lưu/.test(t)),'Different fields must merge without asking');
     await clean();
     await page.reload();await bed.waitFor();await openSaved();
-    assert.equal(count(HC,'PATCH'),4);
+    assert.equal(count(HC,'PATCH'),5);
     assert.ok(count(TEAM)>0,'Missing staff directory query');
     await fire('beds');await logout();
     mark('05. Nurse and signed-out users cannot access conference data');
@@ -517,13 +522,13 @@ const offlineGuard = async route => {
     await $('#modal [data-act="close"]').first().click();
     await bed.click();await request.click();
     await $('#modal [data-act="hcHome"]').waitFor();
-    assert.equal(count(HC,'PATCH'),4);
+    assert.equal(count(HC,'PATCH'),5);
     await clean();
     moduleReady=true;
     await $('#modal [data-act="hcHome"]').click();
     await hc('.hc-detail').waitFor();
     mark('07. Configure paired doctor identities and a 15-minute topic');
-    await fire('config');
+    await fire('config');await hc('.hc-settings').waitFor();
     const saveMeeting=()=>hc('.hc-settings button.primary').click();
     const topic='Chuyên đề đối chiếu vị trí mẫu';
     for(const fieldName of ['chairId','scribeId']){
@@ -533,7 +538,7 @@ const offlineGuard = async route => {
     }
     await saveMeeting();
     assert.match(dialogs.at(-1),/hai người khác nhau/);
-    assert.equal(count(HC,'PATCH'),4);
+    assert.equal(count(HC,'PATCH'),5);
     await field('scribeId').selectOption(actors.scribe.user_id);
     await field('topic').fill(topic);
     await field('speaker').fill(actors.scribe.full_name);
@@ -556,7 +561,7 @@ const offlineGuard = async route => {
     await fire('show');
     await hc('.hc-slidebody').waitFor();
     const projection=await hc('.hc-project').innerText();
-    assert.ok(projection.includes(changed));
+    assert.ok(projection.includes(merged));
     assert.doesNotMatch(projection,/999000087|Bệnh Nhân Giả QA|DỮ LIỆU GIẢ/);
     await fire('topic');assert.ok((await hc('.hc-talk').innerText()).includes(topic));
     await fire('agenda');await fire('show');
@@ -565,7 +570,7 @@ const offlineGuard = async route => {
     const projectionPage=await popup;
     const external=projectionPage.locator('#hc-root');
     await projectionPage.locator('.hc-slidebody').waitFor();
-    assert.ok((await external.innerText()).includes(changed));
+    assert.ok((await external.innerText()).includes(merged));
     await fire('note');
     const conclusion='QA-HC-004 Ý kiến thư ký chỉ có trên máy chính';
     await field('conclusion').fill(conclusion);
@@ -611,7 +616,7 @@ const offlineGuard = async route => {
     assert.equal(await $('#hc-root').isVisible(),false);
     await $('#modal [data-act="close"]').first().click();
     await logout();
-    assert.equal(count(HC,'PATCH'),7);
+    assert.equal(count(HC,'PATCH'),8);
     await clean();
     if(sql)await sql.verify();
     await testBatchOCR();

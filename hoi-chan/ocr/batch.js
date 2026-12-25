@@ -1,7 +1,9 @@
 // Only confirmed values may leave the dialog. Never pass source images,
 // filenames, reference ranges or full OCR output to the registration form.
-function attachSheets(form,{readDetails,addRow}){
+function attachSheets(form,{readDetails,addRow,who}){
  const limit=5;
+ // Ảnh to thì ít mất dấu phẩy hơn. Máy ít bộ nhớ giữ cỡ cũ.
+ const pixels=navigator.deviceMemory<=2?3000000:5500000;
  const panel=make('div');panel.className='oc-intro bs-intro';
  panel.innerHTML=`<div><strong>Phiếu xét nghiệm</strong><p>Chụp một lần để điền nhiều ô. Có thể chụp liên tiếp tối đa 5 ảnh.</p></div>
  <button type="button" id="bs-open">${icon}Quét cả phiếu</button>`;
@@ -13,22 +15,23 @@ function attachSheets(form,{readDetails,addRow}){
  function launch(){
   if(activeClose||!form.isConnected||form.hasAttribute('aria-busy'))return;
   const group=form.elements.namedItem('group').value, existing=readDetails();
-  const rows=[...form.querySelectorAll('[data-details] > .hcf-row')];
+  const rows=[...form.querySelectorAll('[data-details] > .hcf-row')], patient=who?who():{};
   const targets=label=>existing.map((d,i)=>norm(d.label)===norm(label)?i:-1).filter(i=>i>=0);
   const dlg=make('dialog');dlg.id='oc-dialog';dlg.className='bs-dialog';dlg.lang='vi';
   dlg.setAttribute('aria-labelledby','bs-title');
   dlg.innerHTML=`<div class="oc-head"><div><small>${practice?'TẬP HUẤN  /  CHỈ DÙNG CA GIẢ':'HỘI CHẨN  /  XÉT NGHIỆM'}</small>
    <h2 id="bs-title">Quét cả phiếu</h2></div><button id="oc-close" aria-label="Đóng">×</button></div>
    <div class="oc-body">
+    <div class="bs-who"></div>
     <div id="bs-pick">
-     <p>Chụp thẳng bảng xét nghiệm, lấy đủ tên chỉ số, kết quả và đơn vị. Che thông tin nhận dạng và mã vạch.</p>
+     <p>Chụp thẳng bảng xét nghiệm, lấy đủ tên chỉ số, kết quả và đơn vị. Ảnh có họ tên vẫn dùng được.</p>
      <div class="oc-pair">
       <button id="bs-cam"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 6h3l2-3h6l2 3h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>Chụp liên tiếp</button>
       <button id="bs-choose"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m3 18 6-6 4 4 3-3 5 5"/><circle cx="15" cy="8" r="1.6"/></svg>Chọn nhiều ảnh</button>
      </div>
      <input type="file" multiple hidden id="bs-files" accept="image/png,image/jpeg,image/webp,image/heic,image/heif">
      <button id="bs-demo">Thử với 2 phiếu mẫu</button>
-     <p class="oc-sub">Tối đa 5 ảnh của cùng người bệnh, cùng đợt điều trị và cùng ngày lấy mẫu. Ảnh chỉ được đọc trên thiết bị. Lần đầu cần mạng để tải bộ đọc (4,7 MB).</p>
+     <p class="oc-sub">Tối đa 5 ảnh của cùng người bệnh, cùng đợt điều trị và cùng ngày lấy mẫu. Ảnh chỉ đọc trên thiết bị này, không lưu và không gửi đi. Lần đầu cần mạng để tải bộ đọc (4,7 MB).</p>
      <div id="bs-tray" hidden>
       <div class="bs-between"><strong id="bs-count" role="status"></strong><button id="bs-clear">Bỏ tất cả</button></div>
       <div id="bs-pages"></div>
@@ -57,6 +60,7 @@ function attachSheets(form,{readDetails,addRow}){
     </div>
     <div id="oc-msg" role="alert" hidden></div>
    </div>`;
+  dlg.querySelector('.bs-who').textContent='Đang nhập cho: '+([patient.name,patient.hisCode&&'mã BN '+patient.hisCode].filter(Boolean).join(' · ')||'người bệnh chưa ghi tên');
   const $=id=>dlg.querySelector('#'+id);
   const sheets=[], answers=[];
   const image=$('oc-image'),region=$('oc-region'),ok=$('bs-ok'),insert=$('bs-insert');
@@ -171,7 +175,7 @@ function attachSheets(form,{readDetails,addRow}){
      if(!valid(n))return;
      const w=img.naturalWidth,h=img.naturalHeight;
      if(!w||!h||w*h>52000000)throw Error('size');
-     const scale=Math.min(1,2500/Math.max(w,h),Math.sqrt(3000000/(w*h)));
+     const scale=Math.min(1,3300/Math.max(w,h),Math.sqrt(pixels/(w*h)));
      const dw=Math.max(1,Math.round(w*scale)),dh=Math.max(1,Math.round(h*scale));
      if(scale<1&&window.createImageBitmap){
       try{bitmap=await createImageBitmap(f,{resizeWidth:dw,resizeHeight:dh,resizeQuality:'high',imageOrientation:'from-image'})}catch{}
@@ -206,7 +210,7 @@ function attachSheets(form,{readDetails,addRow}){
    if(!cam||sheets.length>=limit)return;
    try{
     let c=cam.capture();
-    const k=Math.min(1,2600/c.height,Math.sqrt(3600000/(c.width*c.height)));
+    const k=Math.min(1,3300/c.height,Math.sqrt(pixels/(c.width*c.height)));
     if(k<1){const small=canvas(c.width*k,c.height*k);small.getContext('2d').drawImage(c,0,0,small.width,small.height);release(c);c=small}
     sheets.push(c);cameraCount();
     if(sheets.length===limit)pick();else $('oc-frame').animate?.([{background:'#ffffffa0'},{background:'transparent'}],200);
@@ -277,7 +281,7 @@ function attachSheets(form,{readDetails,addRow}){
   }
   // Only one WASM worker and one temporary PNG are live at a time.
   async function readSheet(c,tools,signal){
-   const k=Math.min(2,Math.max(1,1200/c.width),Math.sqrt(3600000/(c.width*c.height)));
+   const k=Math.min(2,Math.max(1,1200/c.width),Math.sqrt(Math.max(pixels,3600000)/(c.width*c.height)));
    const pad=canvas(c.width*k+40,c.height*k+40),ctx=pad.getContext('2d');
    ctx.fillStyle='white';ctx.fillRect(0,0,pad.width,pad.height);ctx.imageSmoothingQuality='high';
    ctx.drawImage(c,20,20,pad.width-40,pad.height-40);
@@ -290,13 +294,13 @@ function attachSheets(form,{readDetails,addRow}){
    try{
     const text=await new Promise((resolve,reject)=>{
      stopJob=()=>reject(Error('stop'));signal.addEventListener('abort',stopJob,{once:true});
-     timer=setTimeout(stopJob,60000);
+     timer=setTimeout(stopJob,120000);
      job=new Worker(url);job.onerror=stopJob;
      job.onmessage=e=>e.data.error?stopJob():resolve(e.data.text||'');
      job.postMessage({wasm:tools.wasm,language:tools.language,png:buf},[buf]);
     });
     const lines=parseLabSheet(text);
-    return {lines,text:practice?text:''};
+    return {lines,text:practice?text:'',header:sheetHeader(text)};
    }finally{
     signal.removeEventListener('abort',stopJob);clearTimeout(timer);job?.terminate();URL.revokeObjectURL(url);
    }
@@ -316,7 +320,7 @@ function attachSheets(form,{readDetails,addRow}){
     if(!valid(n))return;
     $('bs-progress').textContent=`Đang đọc ảnh ${i+1}/${sheets.length} trên thiết bị…`;
     try{pages.push(await readSheet(c,tools,signal))}
-    catch{pages.push({lines:[],text:'',failed:true})}
+    catch{pages.push({lines:[],text:'',failed:true,header:sheetHeader('')})}
    }
    if(valid(n)){stop();review(pages)}
   };
@@ -332,7 +336,8 @@ function attachSheets(form,{readDetails,addRow}){
    clearAnswers();show('review','Đối chiếu kết quả');
    const names=new Map();
    pages.forEach(p=>p.lines.forEach(l=>names.set(l.label,(names.get(l.label)||0)+1)));
-   pages.forEach(({lines,text,failed},i)=>{
+   const dates=new Set(pages.map(p=>p.header.date).filter(Boolean));
+   pages.forEach(({lines,text,failed,header},i)=>{
     const section=element('section','bs-section'),title=element('div','bs-between');
     const zoom=element('button','','Phóng to'),proof=element('div','bs-proof');
     zoom.setAttribute('aria-pressed','false');
@@ -342,8 +347,14 @@ function attachSheets(form,{readDetails,addRow}){
      proof.scrollLeft=proof.scrollTop=0;
     };
     const sheet=sheets[i];sheet.onclick=null;proof.append(sheet);
-    title.append(element('strong','',`Ảnh ${i+1} · ${lines.length} dòng khớp`),zoom);
+    title.append(element('strong','',`Ảnh ${i+1} · ${lines.length} dòng khớp${header.date?' · máy đọc ngày lấy mẫu '+header.date:''}`),zoom);
     section.append(title,proof);
+    // Chỉ nhắc, không chặn. Bác sĩ xem ảnh rồi tự quyết định.
+    const owner=sheetOwner(header,patient);
+    if(owner.alert)section.append(element('p','bs-alert',owner.alert+' Kiểm tra có nhầm phiếu không.'));
+    if(dates.size>1)section.append(element('p','bs-alert',header.date?'Ảnh này lấy mẫu ngày '+header.date+', khác ngày với ảnh còn lại.':'Các ảnh khác ngày lấy mẫu.'));
+    if(header.other)section.append(element('p','bs-alert','Phiếu này có thể là xét nghiệm nước tiểu hoặc dịch, không phải máu. Kiểm tra trước khi điền.'));
+    if(owner.same)section.append(element('p','bs-head','Ảnh có họ tên hoặc mã BN. Ảnh không được lưu, chỉ các dòng đã tích được điền vào phiếu.'));
     if(!lines.length)section.append(element('p','oc-caution',failed?'Không đọc được ảnh này. Chọn lại ảnh hoặc thử quét từng dòng.':'Chưa ghép được chỉ số. Thử cắt sát bảng, xoay ảnh hoặc quét từng dòng.'));
     if(text){
      const more=element('details','bs-raw');
@@ -351,7 +362,9 @@ function attachSheets(form,{readDetails,addRow}){
     }
     for(const {label,value,raw,warning} of lines){
      const indexes=targets(label),prior=existing[indexes[0]],duplicate=names.get(label)>1;
-     const blocked=indexes.length>1||!!prior?.value||prior?.status==='Không áp dụng';
+     // Kết quả mang từ lần hội chẩn trước thì số mới được thay vào, số cũ ghi bên cạnh.
+     const old=indexes.length===1&&window.HCForm?.carried?.(prior.value)?prior.value:'';
+     const blocked=indexes.length>1||!!prior?.value&&!old||prior?.status==='Không áp dụng';
      const line=element('div','bs-line');line.dataset.label=label;
      const selector=element('label',''),check=make('input'),input=make('input');
      check.type='checkbox';check.autocomplete='off';selector.append(check,element('b','',label));
@@ -360,16 +373,18 @@ function attachSheets(form,{readDetails,addRow}){
      input.setAttribute('aria-label',`Kết quả ${label}, ảnh ${i+1}`);
      line.append(selector,input,element('small','bs-source',raw));
      const notes=[];
-     if(indexes.length>1||prior?.value)notes.push('Ô đã có kết quả hoặc trùng tên trên phiếu. Giữ nguyên ô cũ.');
+     if(old)notes.push('Kết quả cũ: '+old+'. Điền số mới thì số cũ ghi bên cạnh.');
+     else if(indexes.length>1||prior?.value)notes.push('Ô đã có kết quả hoặc trùng tên trên phiếu. Giữ nguyên ô cũ.');
      if(!blocked&&duplicate)notes.push('Trùng chỉ số. Chọn một dòng đúng ngày xét nghiệm.');
      if(prior?.status&&prior.status!=='Đã có')notes.push('Kiểm tra lại tình trạng “'+prior.status+'” trên phiếu.');
-     if(warning)notes.push(warning);
-     else if(value&&!/[a-zA-Z%µμ]/.test(value)&&label!=='INR')notes.push('Chưa thấy đơn vị. Kiểm tra trên phiếu gốc.');
+     if(warning&&!value)notes.push(warning);
+     if(value&&!/[a-zA-Z%µμ]/.test(value)&&label!=='INR')notes.push('Chưa thấy đơn vị. Kiểm tra trên phiếu gốc.');
      if(notes.length)line.append(element('small','bs-warning',notes.join(' ')));
+     if(warning&&value)line.append(element('small','bs-alert',warning));
      check.disabled=blocked||!value.trim();input.disabled=blocked;
      // Even a syntactically valid number can be wrong when OCR loses a decimal.
      check.checked=false;
-     const item={check,input,label,idx:indexes[0],approved:null};
+     const item={check,input,label,old,idx:indexes[0],approved:null};
      const edited=element('small','bs-warning','Đã sửa. Đối chiếu rồi tích lại dòng này.');
      edited.hidden=true;line.append(edited);
      check.onchange=()=>{
@@ -413,7 +428,7 @@ function attachSheets(form,{readDetails,addRow}){
    for(const item of items){
     const row=rows[item.idx]||addRow({label:item.label});
     const field=row.querySelector('[data-value]');
-    field.value=item.input.value.trim();field.dispatchEvent(new Event('input',{bubbles:true}));
+    field.value=item.input.value.trim()+(item.old?' · trước '+item.old:'');field.dispatchEvent(new Event('input',{bubbles:true}));
     first??=row;
    }
    const checked=form.elements.namedItem('identityConfirmed');

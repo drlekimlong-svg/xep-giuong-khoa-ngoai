@@ -1,5 +1,7 @@
--- Hội chẩn ung thư 3.0. Chạy bằng chủ sở hữu sau thiet-lap.sql.
+-- Hội chẩn ung thư 3.4. Chạy bằng chủ sở hữu sau thiet-lap.sql. Chạy lại được, không đổi phiếu đã có.
 -- Chỉ đọc staff và ward_state. Không chuyển dữ liệu từ bản tập huấn.
+-- Từ 3.4: bản lưu mỗi ngày và cách lấy lại (cuối tệp), người bệnh ngoài khoa,
+-- nhận tên và mã BN mới của sơ đồ giường cho phiếu chưa chốt. App 3.0–3.2 vẫn dùng được.
 -- GET hc_v3?id=eq.khoa-ngoai
 -- PATCH hc_v3?id=eq.khoa-ngoai&version=eq.N, body {"data": ...}, Prefer: return=representation
 -- Mảng trả về rỗng nghĩa là không ghi được. Không thử ghi lại bằng phiên bản mới
@@ -28,6 +30,23 @@ revoke all on private.hc_v3_audit from public, anon, authenticated, service_role
 -- kể cả khi về sau có thêm chính sách cho phép đọc bảng.
 drop policy if exists hc_v3_audit_internal on private.hc_v3_audit;
 create policy hc_v3_audit_internal on private.hc_v3_audit
+  as restrictive for all to public using (false) with check (false);
+
+-- Dòng không có tài khoản là lần chủ dự án khôi phục từ SQL Editor.
+alter table private.hc_v3_audit alter column actor drop not null;
+
+-- Bản lưu nội dung: trước lần lưu đầu tiên trong ngày và trước mỗi lần khôi phục, giữ 60 ngày.
+-- Có thông tin người bệnh nên nằm trong private, ứng dụng không đọc được.
+create table if not exists private.hc_v3_backup (
+  version integer primary key,
+  day date not null,
+  saved_at timestamptz not null default clock_timestamp(),
+  data jsonb not null
+);
+alter table private.hc_v3_backup enable row level security;
+revoke all on private.hc_v3_backup from public, anon, authenticated, service_role;
+drop policy if exists hc_v3_backup_internal on private.hc_v3_backup;
+create policy hc_v3_backup_internal on private.hc_v3_backup
   as restrictive for all to public using (false) with check (false);
 
 create or replace function private.hc_v3_allowed() returns boolean
@@ -80,6 +99,26 @@ exception when invalid_datetime_format or datetime_field_overflow then return fa
 end $$;
 revoke all on function private.hc_v3_day(text) from public, anon, authenticated, service_role;
 
+-- Bốn thông tin phải khớp giữa phiếu và lượt điều trị trên sơ đồ giường.
+create or replace function private.hc_v3_identity(p jsonb) returns jsonb
+language sql immutable set search_path = '' as $$
+  select jsonb_build_array(p->'id', coalesce(p->>'hisCode',''), coalesce(p->>'admittedAt',''), p->'name')
+$$;
+revoke all on function private.hc_v3_identity(jsonb) from public, anon, authenticated, service_role;
+
+create or replace function private.hc_v3_keep(old_version integer, old_data jsonb, actor uuid) returns void
+language plpgsql set search_path = '' as $$
+declare
+  today date := (now() at time zone 'Asia/Ho_Chi_Minh')::date;
+begin
+  if actor is null or not exists (select 1 from private.hc_v3_backup b where b.day=today) then
+    insert into private.hc_v3_backup(version,day,data) values (old_version,today,old_data);
+    delete from private.hc_v3_backup b where b.day < today-60;
+  end if;
+  insert into private.hc_v3_audit(version,actor) values (old_version+1,actor);
+end $$;
+revoke all on function private.hc_v3_keep(integer,jsonb,uuid) from public, anon, authenticated, service_role;
+
 create or replace function private.hc_v3_check() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -103,12 +142,11 @@ declare
   day_key text;
   cid text;
   task jsonb;
-  count_cases integer;
   identities text[] := array['chairId','chair','scribeId','scribe'];
 begin
   select s.role into actor_role from public.staff s
     where s.user_id=actor_id and s.active and not s.must_change and s.role in ('doctor','admin');
-  if actor_role is null then
+  if actor_role is null and actor_id is not null then
     raise exception 'Tài khoản không có quyền ghi hội chẩn.' using errcode='42501';
   end if;
   -- Điều kiện WHERE version=eq.N kiểm soát hai máy cùng ghi. Không cấp UPDATE(id,version).
@@ -123,12 +161,12 @@ begin
     raise exception 'Cấu trúc dữ liệu hội chẩn không hợp lệ.';
   end if;
 
-  count_cases := jsonb_array_length(snap->'cases');
-  if snap->'seq' <> to_jsonb(count_cases+1) or exists (
+  -- seq là số phiếu kế tiếp: lớn hơn mọi số đã cấp, không cần liền nhau.
+  if snap->>'seq' !~ '^[1-9][0-9]{0,8}$' or exists (
     select 1 from jsonb_array_elements(snap->'cases') c
     where jsonb_typeof(c) is distinct from 'object'
        or jsonb_typeof(c->'id') is distinct from 'number'
-       or c->>'id' !~ '^[1-9][0-9]*$' or (c->>'id')::numeric > count_cases
+       or c->>'id' !~ '^[1-9][0-9]*$' or (c->>'id')::numeric >= (snap->>'seq')::numeric
        or jsonb_typeof(c#>'{patient,id}') is distinct from 'number'
        or c#>>'{patient,id}' !~ '^[1-9][0-9]*$' or (c#>>'{patient,id}')::numeric > 9007199254740991
        or jsonb_typeof(c->'day') is distinct from 'string'
@@ -141,10 +179,21 @@ begin
   ) then
     raise exception 'Số thứ tự, mã phiếu hoặc lượt hội chẩn bị trùng hay không hợp lệ.';
   end if;
+  if actor_id is null then
+    -- Chủ dự án lấy lại bản lưu từ SQL Editor. RLS đã chặn mọi yêu cầu qua ứng dụng không có tài khoản.
+    -- Giữ số thứ tự lớn hơn để không cấp lại số của phiếu đã có.
+    new.data := jsonb_set(snap,'{seq}',to_jsonb(greatest((snap->>'seq')::integer,(prev->>'seq')::integer)));
+    perform private.hc_v3_keep(old.version,prev,null);
+    new.version := old.version + 1;
+    return new;
+  end if;
   select coalesce(jsonb_object_agg(c->>'id',c),'{}') into old_cases from jsonb_array_elements(prev->'cases') c;
   select coalesce(jsonb_object_agg(c->>'id',c),'{}') into new_cases from jsonb_array_elements(snap->'cases') c;
   if exists (select 1 from jsonb_object_keys(old_cases) k where not (new_cases ? k)) then
     raise exception 'Không thể xóa phiếu hội chẩn.';
+  end if;
+  if (snap->>'seq')::integer < (prev->>'seq')::integer then
+    raise exception 'Số thứ tự phiếu không được lùi.';
   end if;
   select jsonb_object_agg(t.user_id::text,t.full_name) into team from public.hc_v3_team() t;
 
@@ -169,9 +218,11 @@ begin
        or jsonb_typeof(meeting->'duration') is distinct from 'number'
        or meeting->>'duration' !~ '^[0-9]+$' or (meeting->>'duration')::numeric not between 10 and 240
        or not (meeting ?& identities) or meeting->>'chairId' is not distinct from meeting->>'scribeId'
-       or team->>(meeting->>'chairId') is null or team->>(meeting->>'scribeId') is null
-       or meeting->'chair' is distinct from team->(meeting->>'chairId')
-       or meeting->'scribe' is distinct from team->(meeting->>'scribeId') then
+       -- Tên tài khoản có thể được sửa sau khi lập buổi, nên chỉ so khi chủ trì hoặc thư ký vừa đổi.
+       or exists (select 1 from unnest(identities) k where meeting->k is distinct from prev#>array['sessions',day_key,k])
+         and (team->>(meeting->>'chairId') is null or team->>(meeting->>'scribeId') is null
+          or meeting->'chair' is distinct from team->(meeting->>'chairId')
+          or meeting->'scribe' is distinct from team->(meeting->>'scribeId')) then
       raise exception 'Chọn ngày họp cùng hai tài khoản hợp lệ, khác nhau cho chủ trì và thư ký.';
     end if;
   end loop;
@@ -239,31 +290,40 @@ begin
         raise exception 'Sai tài khoản đề xuất hội chẩn.' using errcode='42501';
       end if;
     end if;
-    if prior is null and previous_case is null then
-      if roster is null then
-        select w.data into ward from public.ward_state w where w.id='khoa-ngoai';
-        if ward is null or coalesce(ward->>'sample','false')<>'false' then
-          raise exception 'Cần sơ đồ khoa đang hoạt động, không dùng dữ liệu mẫu.';
+    source_patient := coalesce(prior->'patient',previous_case->'patient');
+    if source_patient is null
+       or private.hc_v3_identity(source_patient) is distinct from private.hc_v3_identity(patient) then
+      if (patient->>'id')::numeric >= 1000000000000 then
+        -- Người bệnh ngoài khoa (phòng khám, khoa khác) không có trên sơ đồ giường.
+        -- App cấp số từ 10^12 trở lên nên không trùng số hồ sơ của sơ đồ.
+        if coalesce(btrim(patient->>'name'),'')='' or coalesce(btrim(patient->>'from'),'')='' then
+          raise exception 'Người bệnh ngoài khoa cần có họ tên và nơi gửi.';
         end if;
-        select coalesce(jsonb_object_agg(p->>'id',p),'{}') into roster
-        from jsonb_array_elements(coalesce(ward->'patients','[]') || coalesce(ward->'discharged','[]')) p;
+      else
+        if roster is null then
+          select w.data into ward from public.ward_state w where w.id='khoa-ngoai';
+          if ward is null or coalesce(ward->>'sample','false')<>'false' then
+            raise exception 'Cần sơ đồ khoa đang hoạt động, không dùng dữ liệu mẫu.';
+          end if;
+          select coalesce(jsonb_object_agg(p->>'id',p),'{}') into roster
+          from jsonb_array_elements(coalesce(ward->'patients','[]') || coalesce(ward->'discharged','[]')) p;
+        end if;
+        source_patient := roster->(patient->>'id');
+        if source_patient is null or source_patient->>'note' = 'dữ liệu mẫu' then
+          raise exception 'Không có lượt điều trị phù hợp trên sơ đồ khoa.';
+        end if;
+        if private.hc_v3_identity(source_patient) is distinct from private.hc_v3_identity(patient) then
+          raise exception 'Thông tin người bệnh không khớp với lượt điều trị trên sơ đồ khoa.';
+        end if;
       end if;
-      source_patient := roster->(patient->>'id');
-      if source_patient is null or source_patient->>'note' = 'dữ liệu mẫu' then
-        raise exception 'Không có lượt điều trị phù hợp trên sơ đồ khoa.';
-      end if;
-    else
-      source_patient := coalesce(prior->'patient',previous_case->'patient');
     end if;
-    -- Đối chiếu cả lần trước nếu nối lịch vào một phiếu đã có sẵn.
+    -- Sửa phiếu và nối với lần trước chỉ trong cùng một người: cùng số hồ sơ hoặc cùng mã BN.
     if exists (
-      select 1 from (values (source_patient),(previous_case->'patient')) src(p)
-      where p is not null and (p->'id' is distinct from patient->'id'
-        or coalesce(p->>'hisCode','') <> coalesce(patient->>'hisCode','')
-        or coalesce(p->>'admittedAt','') <> coalesce(patient->>'admittedAt','')
-        or p->'name' is distinct from patient->'name')
+      select 1 from (values (prior->'patient'),(previous_case->'patient')) src(p)
+      where p is not null and p->'id' is distinct from patient->'id'
+        and (coalesce(p->>'hisCode','')='' or p->>'hisCode' is distinct from patient->>'hisCode')
     ) then
-      raise exception 'Thông tin người bệnh không khớp với lượt điều trị.';
+      raise exception 'Thông tin người bệnh không khớp với phiếu đã có.';
     end if;
 
     if note is null then continue; end if;
@@ -283,11 +343,10 @@ begin
     if note->'final'<>'true'::jsonb then continue; end if;
     meeting := snap->'sessions'->day_key;
     old_meeting := prev->'sessions'->day_key;
-    if prior is null or (prior-'note') is distinct from (rec-'note') or rec->>'status'='draft'
+    -- Tên, mã BN mới của sơ đồ giường được nhận cả lúc chốt, đã đối chiếu ở trên.
+    if prior is null or (prior-'note'-'patient') is distinct from (rec-'note'-'patient') or rec->>'status'='draft'
        or actor_id::text is distinct from meeting->>'chairId'
        or team->>(meeting->>'chairId') is null or team->>(meeting->>'scribeId') is null
-       or meeting->'chair' is distinct from team->(meeting->>'chairId')
-       or meeting->'scribe' is distinct from team->(meeting->>'scribeId')
        or exists (select 1 from unnest(identities) k
                   where meeting->k is distinct from old_meeting->k or meeting->k is distinct from note->k) then
       raise exception 'Chỉ chủ trì phiên đã lưu được chốt phiếu đã đăng ký. Kiểm tra lại chủ trì và thư ký.' using errcode='42501';
@@ -318,8 +377,8 @@ begin
     end loop;
   end loop;
 
+  perform private.hc_v3_keep(old.version,prev,actor_id);
   new.version := old.version + 1;
-  insert into private.hc_v3_audit(version,actor) values (new.version,actor_id);
   return new;
 end $$;
 revoke all on function private.hc_v3_check() from public, anon, authenticated, service_role;
@@ -328,3 +387,15 @@ create trigger hc_v3_before_write before update on public.hc_v3
   for each row execute function private.hc_v3_check();
 notify pgrst, 'reload schema';
 commit;
+
+-- ============================================================================
+-- LẤY LẠI NỘI DUNG HỘI CHẨN CỦA MỘT NGÀY TRƯỚC (chủ dự án, trong SQL Editor)
+-- 1. Xem các bản lưu. Mỗi bản là nội dung TRƯỚC lần lưu đầu tiên của ngày đó.
+--      select version, day, saved_at, jsonb_array_length(data->'cases') as so_phieu
+--      from private.hc_v3_backup order by version desc;
+-- 2. Lấy lại bản có version = N. Bản đang dùng được lưu thêm một dòng trước khi thay,
+--    nên lấy nhầm thì làm lại bước 1 và 2 với dòng mới nhất.
+--      update public.hc_v3 h set data = b.data
+--      from private.hc_v3_backup b where h.id = 'khoa-ngoai' and b.version = N;
+-- 3. Báo các bác sĩ tải lại trang.
+-- ============================================================================

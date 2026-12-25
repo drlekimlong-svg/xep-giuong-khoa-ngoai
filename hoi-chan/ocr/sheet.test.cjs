@@ -48,10 +48,10 @@ const dir=path.resolve(__dirname,'..'),origin='https://batch.invalid';
   assert.equal(await $('.bs-section').count(),1);
   assert.equal(await $('.bs-line[data-label=AST] input[type=checkbox]').isDisabled(),true);
   await $('#oc-close').click();await $('select[name=group]').selectOption('Tiêu hóa');
-  assert.equal(await $('[data-key]').count(),0);
+  assert.deepEqual(await $('[data-key]').evaluateAll(items=>items.map(n=>n.value)),['AST','AFP'],'Changing group must keep results already entered');
   await $('select[name=group]').selectOption('Gan mật');
   assert.deepEqual(await $('[data-key]').evaluateAll(items=>items.map(n=>n.value)),['AST','AFP']);
   assert.deepEqual(errors,[]);
-  console.log('PASS: eight synthetic results in ruled and unruled tables, duplicate selection, unchanged earlier values, rotate, remove, cancel, group isolation.');
+  console.log('PASS: eight synthetic results in ruled and unruled tables, duplicate selection, unchanged earlier values, rotate, remove, cancel, results kept across groups.');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

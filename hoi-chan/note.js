@@ -14,7 +14,7 @@
   let counter = 0;
 
   function mount(el, c, {
-    save, cancel, doctors = [], defaultNext = '', minDay = c.day,
+    save, cancel, doctors = [], defaultNext = '', minDay = c.day, minNext = '',
     live = false, canFinalize = false, chairName = ''
   }) {
     const old = c.note || {};
@@ -27,6 +27,9 @@
         : 'Chưa chọn chủ trì. Hãy lưu nháp, sau đó chọn chủ trì trong “Thiết lập buổi họp”.';
     let saving = false, finalized = !!old.final;
     const listId = 'hcn-staff-' + ++counter;
+    // Nháp “Chưa kịp bàn” giữ cả ý kiến đã ghi và lý do ở hai ô riêng. Nháp cũ chỉ có lý do, nằm ở plan.
+    const oldReason = old.reason ?? (old.outcome === 'deferred' ? old.plan : '');
+    const oldPlan = old.outcome === 'deferred' && old.reason === undefined ? '' : old.plan;
     const chosen = Object.prototype.hasOwnProperty.call(outcomes, old.outcome) ? old.outcome : 'agreed';
     const title = [person.name, person.hisCode, date(c.day)].filter(Boolean).join(' · ');
     const label = (name, caption, value, hint = '', rows = 0) => {
@@ -59,10 +62,10 @@
             </div>
             ${label('opinions', 'Ý kiến tham gia', old.opinions, 'Ý kiến chính, chuyên khoa và điểm còn khác biệt', 2)}
             ${label('conclusion', '<span class="hcn-conclusion"></span>', old.conclusion, 'Trả lời câu hỏi của ca này', 2)}
-            ${label('plan', 'Hướng xử trí đề xuất', chosen === 'deferred' ? '' : old.plan, 'Bước tiếp theo và điều kiện cần xem xét', 2)}
+            ${label('plan', 'Hướng xử trí đề xuất', oldPlan, 'Bước tiếp theo và điều kiện cần xem xét', 2)}
           </div>
           <div class="hcn-defer" hidden>
-            ${label('reason', 'Lý do chuyển phiên', chosen === 'deferred' ? old.plan : '', 'Ví dụ, phiên họp hết giờ', 2)}
+            ${label('reason', 'Lý do chuyển phiên', oldReason, 'Ví dụ, phiên họp hết giờ', 2)}
             <div class="hcn-actions">
               <button type="button" data-reason>Hết giờ</button>
               <button type="button" data-reason>Thiếu tài liệu</button>
@@ -72,7 +75,7 @@
           <div class="hcn-follow">
             <label class="hcn-check"><input type="checkbox" name="again" ${old.nextDay ? 'checked' : ''}>Hẹn hội chẩn lại</label>
             <label class="hcn-next">Ngày dự kiến
-              <input type="date" name="nextDay" min="${escape(minDay)}" value="${escape(old.nextDay || defaultNext)}">
+              <input type="date" name="nextDay" min="${escape(minNext || minDay)}" value="${escape(old.nextDay || defaultNext)}">
             </label>
           </div>
           <div class="hcn-work">
@@ -119,7 +122,7 @@
         <label>Người phụ trách<input name="who" list="${listId}" value="${escape(t.who)}" placeholder="Chọn hoặc nhập"></label>
         <label>Hạn hoàn thành<input name="due" type="date" min="${escape(minDay)}" value="${escape(t.due)}"></label>
         <button type="button" aria-label="Xóa việc">Xóa</button>`;
-      row.querySelector('button').onclick = () => row.remove();
+      row.querySelector('button').onclick = () => { row.remove(); mark(); };
       tasks.append(row);
       return row;
     }
@@ -137,23 +140,30 @@
         reason.focus();
       };
     });
-    function read(final) {
+    function read() {
       const outcome = value('outcome');
-      const deferred = outcome === 'deferred';
       const list = Array.from(tasks.children, row => {
         const [text, who, due] = Array.from(row.querySelectorAll('input'), n => n.value.trim());
         return { text, who, due };
       });
       return {
-        outcome, dx: deferred ? '' : value('dx'), stage: deferred ? '' : value('stage'),
-        opinions: deferred ? '' : value('opinions'), conclusion: deferred ? '' : value('conclusion'),
-        plan: value(deferred ? 'reason' : 'plan'), tasks: list,
-        nextDay: follow() ? value('nextDay') : '', final
+        outcome, dx: value('dx'), stage: value('stage'), opinions: value('opinions'), conclusion: value('conclusion'),
+        plan: value('plan'), reason: value('reason'), tasks: list, nextDay: follow() ? value('nextDay') : '', final: false
       };
     }
-    let initial = JSON.stringify(read(false));
+    // Nội dung sẽ chốt. Ca chưa kịp bàn chỉ có lý do, không có chẩn đoán hay kết luận.
+    function settled({reason, ...note}) {
+      return note.outcome === 'deferred' ? {...note, dx: '', stage: '', opinions: '', conclusion: '', plan: reason} : note;
+    }
+    let initial = JSON.stringify(read());
+    // Đánh dấu có chữ chưa lưu, để trang hỏi trước khi rời đi.
+    const mark = () => form.toggleAttribute('data-dirty', !finalized && initial !== JSON.stringify(read()));
+    form.addEventListener('input', mark);
+    form.addEventListener('change', mark);
     async function persist(note) {
       if (saving || finalized || (note.final && (!allowed || preview.hidden))) return;
+      if (note.final && note.outcome === 'deferred' && ['dx', 'stage', 'opinions', 'conclusion', 'plan'].some(value) &&
+        !window.confirm('Chốt “Chưa kịp bàn” sẽ bỏ chẩn đoán, ý kiến và kết luận đã ghi. Muốn giữ, bấm Hủy, bấm “Sửa nội dung” rồi chọn “Cần hội chẩn lại”. Vẫn chốt?')) return;
       const message = (preview.hidden ? form : preview).querySelector('.hcn-message');
       const controls = box.querySelectorAll('button:enabled, input:enabled, textarea:enabled');
       saving = true;
@@ -175,33 +185,36 @@
         message.textContent = 'Chưa xác nhận được việc lưu. Nội dung vẫn còn trên màn hình. Hãy kiểm tra trước khi thử lại.';
         return;
       }
-      initial = JSON.stringify(read(false));
+      initial = JSON.stringify(read());
+      finalized = !!note.final;
+      mark();
       if (note.final) {
-        finalized = true;
         if (box.isConnected) showPreview(note);
       } else {
         message.textContent = 'Đã lưu nháp.';
       }
     }
     find('[data-back]').onclick = () => {
-      if (!saving && (initial === JSON.stringify(read(false)) || window.confirm('Bỏ các thay đổi chưa lưu?'))) cancel();
+      if (!saving && (initial === JSON.stringify(read()) || window.confirm('Bỏ các thay đổi chưa lưu?'))) cancel();
     };
-    find('[data-draft]').onclick = () => persist(read(false));
+    find('[data-draft]').onclick = () => persist(read());
     function invalid(input, message) {
       input.setCustomValidity(message);
       input.reportValidity();
-      input.setCustomValidity('');
+      // Giữ câu nhắc tới khi gõ lại. Xóa ngay thì trình duyệt không kịp hiện.
+      input.addEventListener('input', () => input.setCustomValidity(''), {once: true});
     }
     find('[data-preview]').onclick = () => {
       if (saving || finalized) return;
-      const note = read(false);
+      form.querySelectorAll('input, textarea').forEach(el => el.setCustomValidity(''));
+      const note = settled(read());
       if (note.outcome === 'deferred') {
         if (!note.plan) return invalid(field('reason'), 'Vui lòng ghi lý do chuyển phiên.');
       } else if (!note.conclusion) {
         return invalid(field('conclusion'), 'Vui lòng ghi nhận kết luận của phiên họp.');
       }
-      if (follow() && (!note.nextDay || note.nextDay <= c.day || note.nextDay < minDay)) {
-        return invalid(field('nextDay'), 'Chọn ngày hội chẩn sau phiên hiện tại.');
+      if (follow() && (!note.nextDay || note.nextDay <= c.day || note.nextDay < minNext)) {
+        return invalid(field('nextDay'), 'Chọn ngày hội chẩn sau phiên hiện tại, từ hôm nay trở đi.');
       }
       for (const input of tasks.querySelectorAll('input')) {
         if (!input.value.trim() || !input.validity.valid) {
@@ -248,7 +261,7 @@
         find('[data-preview]').focus();
       };
       const draft = find('[data-preview-draft]');
-      if (draft) draft.onclick = () => persist(note);
+      if (draft) draft.onclick = () => persist(read());
       if (confirmable) {
         const check = preview.querySelector('input');
         const finish = find('[data-final]');

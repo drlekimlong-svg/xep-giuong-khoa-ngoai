@@ -12,14 +12,51 @@ function createConference(live) {
   const clone=o=>JSON.parse(JSON.stringify(o));
   const ward=()=>live?live.ward():state;
   const docNames=()=>live?live.team.map(x=>x.full_name):Array.from(new Set([...state.doctors,...SAMPLE_DOCTORS]));
-  const same=(a,b)=>a.id===b.id&&(!live||(a.name===b.name&&a.admittedAt===b.admittedAt&&String(a.hisCode||'')===String(b.hisCode||'')));
-  const current=p=>ids().find(a=>same(a,p));
+  // Số hồ sơ của người bệnh ngoài khoa bắt đầu từ đây, khớp với hoi-chan-3.sql.
+  const outsideFrom=1e12, isOutside=p=>p.id>=outsideFrom;
+  const his=p=>String(p.hisCode||'').trim();
+  // Cùng một người: cùng mã BN. Thiếu mã ở một bên, hoặc mã vừa được sửa, thì xét số hồ sơ của sơ đồ giường.
+  // Mã của người ngoài khoa do bác sĩ gõ tay, có thể nhầm, nên phải trùng cả họ tên.
+  // Mã trên phiếu mà hồ sơ giường đã bỏ thì có thể vừa trả lại cho người khác, không dùng để nhận người.
+  const kept=p=>{const r=ids().find(x=>x.id===p.id);return !r||his(r)===his(p);};
+  const same=(a,b)=>his(a)&&his(b)&&his(a)===his(b)&&(a.id===b.id||kept(a)&&kept(b)&&
+      (!isOutside(a)&&!isOutside(b)||fold(a.name)===fold(b.name)||!!a.admittedAt&&a.admittedAt===b.admittedAt))||
+    a.id===b.id&&(isOutside(a)||fold(a.name)===fold(b.name)||!(his(a)&&his(b))&&(a.admittedAt===b.admittedAt||String(a.yob)===String(b.yob)));
+  // Có thể là một người, để bác sĩ xem lại: cùng mã BN, thiếu mã ở một bên thì cùng họ tên và năm sinh.
+  const alike=(a,b)=>his(a)&&his(b)?his(a)===his(b):!!a.name&&fold(a.name)===fold(b.name)&&String(a.yob)===String(b.yob);
   const ids=()=>ward().patients.concat(ward().discharged);
-  const snap=p=>Object.fromEntries(['id','hisCode','name','yob','gender','room','bed','doctor','dx','admittedAt','opAt','outAt'].map(k=>[k,p[k]||'']));
+  // Hồ sơ trên sơ đồ giường lúc này: đợt đang nằm trước, rồi đúng đợt của phiếu, rồi đợt gần nhất.
+  // Người ngoài khoa thì bỏ qua đợt nằm đã kết thúc trước lúc đăng ký. Số hồ sơ của họ chính là lúc đăng ký.
+  function current(p){
+    const a=ids().filter(r=>same(r,p)&&!(isOutside(p)&&r.outAt&&Date.parse(r.admittedAt)<p.id-864e5));
+    return a.find(r=>!r.outAt)||a.find(r=>r.id===p.id)||a[0];
+  }
+  const snap=p=>({...Object.fromEntries(['id','hisCode','name','yob','gender','room','bed','doctor','dx','admittedAt','opAt','outAt'].map(k=>[k,p[k]||''])),...(isOutside(p)&&{from:p.from||''})});
+  // Phiếu chưa chốt luôn hiện tên, tuổi, giới đang có trên sơ đồ giường. Phiếu đã chốt giữ nguyên lúc chốt.
+  const who=c=>{const p=!signed(c)&&current(c.patient);return p?snap(p):c.patient;};
+  // Hồ sơ ghi vào phiếu lúc lưu. Máy chủ chỉ cho đổi sang đợt nằm khác khi trùng mã BN với phiếu này và phiếu lần trước.
+  function stored(c){
+    const p=c.patient,r=current(p),old=get(c.previousId)?.patient;
+    const fits=r=>r&&[p,old].every(q=>!q||q.id===r.id||his(q)&&his(q)===his(r)),own=ids().find(x=>x.id===p.id&&same(x,p));
+    return snap(fits(r)?r:r&&isOutside(p)?{...r,id:p.id,from:p.from}:fits(own)?own:p);
+  }
   const person=p=>[GENDER[p.gender],p.yob&&(new Date().getFullYear()-Number(p.yob))+' tuổi'].filter(Boolean).join(' · ');
+  const left=p=>({TV:'Đã tử vong',CV:'Đã chuyển viện',XVE:'Đã xin về',MO:'Đã chuyển mổ'}[p.outType]||'Đã ra khoa')+' '+p.outAt.slice(0,5);
   function place(p){
     const record=current(p);
-    return !record?'Hồ sơ lưu':record.outAt?'Đã ra khoa':record.room?'P.'+record.room+' · G.'+record.bed:'Ngoài giường';
+    return !record?p.from||'Hồ sơ lưu':record.outAt?left(record):record.room?'P.'+record.room+' · G.'+record.bed:record.away?'Đang đi mổ':'Ngoài giường';
+  }
+  // Nhắc chuyện đã xảy ra với người bệnh của một ca chưa chốt.
+  function since(c){
+    const p=!signed(c)&&current(c.patient);
+    return p?[p.away?'Đang đi mổ':p.opAt?'Đã mổ '+short(p.opAt):'',p.outAt?left(p):''].filter(Boolean).join(' · '):'';
+  }
+  // Những gì đã đổi trên sơ đồ giường từ lúc lập phiếu.
+  function changes(c){
+    const p=!signed(c)&&current(c.patient),old=c.patient;
+    return !p?[]:[p.name!==old.name&&'họ tên “'+old.name+'” thành “'+p.name+'”',
+      (p.dx||'')!==(old.dx||'')&&'chẩn đoán trên giường là “'+(p.dx||'chưa ghi')+'”',
+      (p.opAt||'')!==(old.opAt||'')&&p.opAt&&'mổ ngày '+short(p.opAt)].filter(Boolean);
   }
   const code=c=>'HC-'+String(c.id).padStart(2,'0');
   const signed=c=>!!c.note?.final;
@@ -40,7 +77,7 @@ function createConference(live) {
   const field=(k,v,cl='')=>v?`<div class="hc-item ${cl}"><span>${k}</span><div>${esc(v)}</div></div>`:'';
   const tag=(s,cl='')=>`<span class="hc-tag ${cl}">${esc(s)}</span>`;
   const chip=c=>signed(c)?tag(outcome[c.note.outcome],c.note.outcome==='agreed'?'ok':'wait'):
-    c.note?tag('Chờ chốt','wait'):c.status==='draft'?tag('Nháp'):c.status==='waiting'?tag('Chờ bổ sung','wait'):isReview(c)?tag('Hội chẩn lại','again'):tag('Sẵn sàng','ok');
+    c.status==='draft'?tag('Nháp'):c.note?tag('Chờ chốt','wait'):c.status==='waiting'?tag('Chờ bổ sung','wait'):isReview(c)?tag('Hội chẩn lại','again'):tag('Sẵn sàng','ok');
   let day=monday(today()), active=null, mode='agenda', group='', display=null, chosenTopic=false, volatile=false, version=null;
   const baseSession=()=>({chair:live?'Chưa chọn':'Bác sĩ D',scribe:live?'Chưa chọn':'Bác sĩ E',time:'07:30',duration:90,topic:'',speaker:'',takeaway:'',attend:''});
   let busy=false,expired=false;
@@ -75,42 +112,137 @@ function createConference(live) {
     return seed();
   }
   let db=read();
-  async function write(){
-    if(live){
-      if(expired||busy)return false;
-      busy=true;
-      root.setAttribute('aria-busy','true');
-      root.inert=true;
-      try{
-        const result=await live.write(version,db);
-        if(!result||expired)return false;
-        version=result.version;db=clone(result.data);return true;
-      }finally{
-        busy=false;
-        if(!expired){root.inert=false;root.removeAttribute('aria-busy');}
-      }
-    }
+  // Bản dùng chung trả về như live.write. Bản tập huấn trả về true hoặc false.
+  async function write(data){
+    if(live)return live.write(version,data);
     if(volatile)return true;
     try{
       if(localStorage.getItem(key)!==version){
         alert('Một cửa sổ khác đã sửa dữ liệu thử. Bản vừa nhập chưa lưu. Sao lại phần cần giữ rồi tải lại trang trước khi tiếp tục.');
         return false;
       }
-      const data=JSON.stringify(db);
-      localStorage.setItem(key,data);version=data;
+      const text=JSON.stringify(data);
+      localStorage.setItem(key,text);version=text;
     }catch(_){volatile=true;}
     return true;
   }
-  if(!live&&!version)write();
+  if(!live&&!version)write(db);
   const get=id=>db.cases.find(c=>c.id===+id);
   const all=d=>db.cases.filter(c=>c.day===d);
   const agenda=()=>all(day).filter(c=>c.status!=='draft');
   const visible=()=>agenda().filter(c=>!group||c.group===group);
   const series=p=>db.cases.filter(c=>same(c.patient,p)).sort((a,b)=>b.day.localeCompare(a.day));
-  const duplicate=(p,d,id)=>db.cases.find(c=>same(c.patient,p)&&c.day===d&&c.id!==id);
+  // Lần hội chẩn tiếp theo chưa chốt: phiếu hẹn từ ca này, không có thì ca sau của cùng người.
+  const ahead=c=>db.cases.find(t=>t.previousId===c.id&&!signed(t))||series(c.patient).reverse().find(t=>t.day>c.day&&!signed(t));
+  const duplicate=(p,d,id,cases=db.cases)=>cases.find(c=>c.id!==id&&c.day===d&&same(c.patient,p));
   const meeting=()=>db.sessions[day]||baseSession();
   const todo=()=>db.cases.filter(signed).flatMap(c=>(c.note.tasks||[]).map((t,i)=>({c,t,i})));
-  if(!all(day).length&&db.cases.some(pending))day=db.cases.filter(pending).map(o=>o.day).sort()[0];
+
+  // Buổi sắp tới: ngày gần nhất trong một tuần có lịch họp hoặc có ca chưa bàn xong, không có thì thứ Hai.
+  // shortcut: thứ Hai là ngày họp cố định, sửa monday() khi khoa chọn ngày khác.
+  const held=d=>!!db.sessions[d]||all(d).some(c=>c.status!=='draft');
+  const ended=d=>{
+    const s=db.sessions[d]||baseSession(),[h,m]=s.time.split(':').map(Number),t=new Date();
+    return d===today()&&60*t.getHours()+t.getMinutes()>=60*h+m+s.duration;
+  };
+  const over=d=>{const a=all(d).filter(c=>c.status!=='draft');return a.length>0&&a.every(signed)||ended(d);};
+  function soon(from=today(),free=true){   // free: bỏ qua buổi đã chốt hết hoặc đã hết giờ, dùng khi đăng ký ca mới
+    for(let i=0;i<=7;i++){const d=addDays(from,i);if(held(d)&&!(free&&over(d)))return d;}
+    const d=monday(from);
+    return free&&over(d)?next(d):d;
+  }
+  const openDay=()=>soon(today(),false);
+  // Buổi điền sẵn khi đăng ký ca mới: buổi đang xem, trừ khi đã họp xong.
+  const nextFree=()=>day>=today()&&!over(day)?day:soon();
+  const days=()=>Array.from(new Set([day,openDay(),...db.cases.map(c=>c.day),...Object.keys(db.sessions)])).sort();
+  const forgotten=()=>db.cases.filter(c=>c.day<today()&&pending(c));
+  day=openDay();
+
+  // So nội dung, bỏ qua thứ tự khóa và ô trống, vì máy chủ xếp lại thứ tự khóa khi lưu.
+  const blank=v=>v===undefined||v===null||v===''||Array.isArray(v)&&!v.length;
+  const canon=v=>blank(v)?'':JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)
+    ?Object.fromEntries(Object.entries(x).filter(o=>!blank(o[1])).sort((a,b)=>a[0]<b[0]?-1:1)):x);
+  const captions={day:'Buổi hội chẩn',doctor:'BS trình ca',group:'Nhóm bệnh',disease:'Bệnh lý',reason:'Lý do',question:'Câu hỏi',summary:'Tóm tắt',
+    wish:'Nguyện vọng',update:'Thông tin mới',status:'Trạng thái',withdrawn:'Rút phiếu',note:'Ý kiến hội chẩn',name:'Họ tên',yob:'Năm sinh',gender:'Giới',hisCode:'Mã BN',from:'Nơi gửi',
+    outcome:'Kết quả',dx:'Chẩn đoán',stage:'Giai đoạn',opinions:'Ý kiến tham gia',conclusion:'Kết luận',plan:'Hướng xử trí',tasks:'Việc sau hội chẩn',nextDay:'Ngày hẹn',
+    time:'Giờ bắt đầu',duration:'Thời lượng',chair:'Chủ trì',scribe:'Thư ký',topic:'Chuyên đề',speaker:'Người trình bày',takeaway:'Điểm cần nhớ',attend:'Tham dự'};
+  // Ghép ba bản: mục mình không sửa thì lấy của máy khác. Hai bên cùng sửa một mục thì ghi vào clash, tạm lấy của mình.
+  // sent: các bản máy này đã gửi. Máy chủ đang giữ đúng chữ đó thì là của mình, chỉ mất câu trả lời.
+  function merge(base,mine,theirs,clash,sent=[]){
+    const out={};
+    for(const k of new Set([...Object.keys(theirs),...Object.keys(mine)])){
+      const m=canon(mine[k]),t=canon(theirs[k]),b=sent.some(x=>canon(x[k])===t)?t:canon(base[k]);
+      let v=m===b?theirs[k]:mine[k];
+      if(v===undefined&&blank(mine[k]))v=mine[k];   // giữ ô trống như [] để máy chủ kiểm được kiểu
+      if(m!==b&&t!==b&&m!==t&&!/Id$/.test(k)){
+        const o=theirs[k],text=Array.isArray(o)?o.map(x=>x.text||x.value||'').join('; '):o&&typeof o==='object'?o.value||o.status:
+          k==='outcome'?outcome[o]:k==='gender'?GENDER[o]:/^\d{4}-\d\d-\d\d$/.test(o)?fmtDate(o):o;
+        clash.push('• '+(captions[k]||k)+': '+(k==='status'?chipText(theirs):String(text||'(đã xóa)').slice(0,200)));
+      }
+      if(v!==undefined)out[k]=v;
+    }
+    return out;
+  }
+  const chipText=c=>c.status==='draft'?'Nháp':c.status==='waiting'?'Chờ bổ sung':'Sẵn sàng';
+  // Kết quả ghép theo tên mục, để hai người cùng thêm hai xét nghiệm khác nhau thì giữ được cả hai.
+  function byLabel(rows){
+    const o=Object.create(null);
+    for(const r of rows||[]){let k=r.label,n=2;while(k in o)k=r.label+' ('+n+++')';o[k]=r;}
+    return o;
+  }
+  function mergeCase(base,mine,theirs,clash,sent){
+    const rest=({details,patient,updatedAt,previousText,...o})=>o;
+    const out=merge(rest(base),rest(mine),rest(theirs),clash,sent);
+    out.details=Object.values(merge(byLabel(base.details),byLabel(mine.details),byLabel(theirs.details),clash,sent.map(x=>byLabel(x.details))));
+    out.patient=isOutside(mine.patient)?merge(base.patient,mine.patient,theirs.patient,clash,sent.map(x=>x.patient)):mine.patient;
+    out.updatedAt=mine.updatedAt;
+    if(out.status!=='draft')out.status=out.details.some(r=>r.status==='Đang chờ'||r.status==='Chưa có')?'waiting':'ready';
+    return out;
+  }
+  // Phần bác sĩ nhập của một phiếu, để nhận ra bản mình đã gửi mà mất câu trả lời.
+  const content=({id,patient,status,updatedAt,previousText,details,...o})=>
+    canon({...o,details:byLabel(details),draft:status==='draft',patient:isOutside(patient)?patient:''});
+  const agree=clash=>!clash.length||confirm('Máy khác vừa lưu cùng mục này với nội dung khác:\n\n'+clash.join('\n')+
+    '\n\nBấm OK để lấy phần đang có trên màn hình này. Bấm Hủy thì chưa lưu, chữ vẫn còn trên màn hình.');
+
+  // change(d) sửa bản sao d của dữ liệu. Không trả về gì = lưu; chuỗi = lời báo, không lưu; false = thôi;
+  // true = máy chủ đã có sẵn. Máy khác lưu trước thì chạy lại change trên bản mới nhất, nên change phải
+  // tìm phiếu theo số, không giữ tham chiếu cũ.
+  async function commit(change){
+    if(expired||busy)return false;
+    busy=true;
+    if(live){root.setAttribute('aria-busy','true');root.inert=true;}
+    try{
+      for(let turn=0;turn<6;turn++){
+        const data=clone(db),answer=change(data);
+        if(typeof answer==='string')alert(answer);
+        if(answer!==undefined)return answer===true;
+        const result=await write(data);
+        if(expired||!result)return false;
+        if(!live){db=data;return true;}
+        if(!result.row)return false;
+        version=result.row.version;db=clone(result.row.data);
+        if(result.saved)return true;
+      }
+      alert('Nhiều máy đang lưu cùng lúc. Nội dung vẫn ở trên màn hình, hãy bấm lưu lại.');
+      return false;
+    }finally{
+      busy=false;
+      if(live&&!expired){root.inert=false;root.removeAttribute('aria-busy');}
+    }
+  }
+  // Lấy bản mới nhất mà không đóng cửa sổ máy chiếu, vẫn giữ buổi và ca đang xem.
+  async function sync(quiet){
+    if(!live||busy||expired)return false;
+    busy=true;root.setAttribute('aria-busy','true');root.inert=true;
+    // Mạng chậm quá 5 giây thì mở với bản đang có, lúc lưu app sẽ ghép.
+    const got=await (quiet?Promise.race([live.pull(true),new Promise(r=>setTimeout(r,5000))]):live.pull());
+    busy=false;
+    if(!expired){root.inert=false;root.removeAttribute('aria-busy');}
+    if(expired||!got)return false;
+    version=got.row.version;db=clone(got.row.data);live.team=got.team;
+    return true;
+  }
   function badges(){
     if(live)return;
     const n=all(day).filter(pending).length;
@@ -148,97 +280,166 @@ function createConference(live) {
   }
   function choose(c){
     active=c.id;day=c.day;group='';
-    if(c.status==='draft')register(c,historyPage);else open();
+    if(c.status==='draft')edit(c);else open();
   }
   function patient(pid){
     const p=patientById(pid);if(!p)return;
-    const list=series(p),has=list.find(x=>!signed(x))||list[0];
-    if(has)choose(has);else newCase(p,()=>beds(pid));
+    const last=series(p)[0];
+    if(last)choose(last);else newCase(p,()=>beds(pid));
+  }
+  // Đoán nhóm bệnh theo trọn từ. “U đại tràng ngang” hay “ung thư biểu mô tuyến” không phải gan, tụy.
+  function guess(dx){
+    const s=String(dx||'').normalize('NFC').toLowerCase().replace(/di căn.*$|g[óo]c gan/g,'');
+    const words=fold(s)===s?/(^|[^a-z])(gan|mat|tuy|vater)(?![a-z])/:/(^|[^\p{L}])(gan|mật|tụy|tuỵ|vater)(?!\p{L})/u;
+    return groups[/(^|[^a-z])giap(?![a-z])/.test(fold(s))?2:words.test(s)?1:0];
   }
   function newCase(p,back){
     if(!p){toast('Hồ sơ không còn trong danh sách. Vui lòng chọn lại.');return;}
-    const dx=fold(p.dx), g=/giap/.test(dx)?2:/gan|mat|tuy/.test(dx)?1:0;
-    const d=day>=today()?day:monday(today());
-    const dup=duplicate(p,d);
-    if(dup){
-      if(!same(dup.patient,p))return alert('Mã đợt trùng với phiếu có thông tin khác. Kiểm tra lại mã BN và ngày nhập khoa.');
-      choose(dup);toast('Đã có phiếu cho buổi này. Đang mở phiếu hiện có.');return;
-    }
-    const last=series(p).find(c=>signed(c)&&c.day<d);
-    if(last){repeat(last,d,back);return;}
-    register({day:d,group:groups[g],doctor:p.doctor,patient:snap(p),status:'draft',details:[]},back);
+    const d=nextFree(),dup=duplicate(p,d);
+    if(dup){choose(dup);toast('Đã có phiếu cho buổi này. Đang mở phiếu hiện có.');return;}
+    const a=series(p),waiting=a.find(c=>!signed(c)),last=a.find(c=>signed(c)&&c.day<d);
+    if(waiting&&confirm(waiting.patient.name+' còn phiếu '+(waiting.status==='draft'?'nháp':'chưa chốt')+' ngày '+fmtDate(waiting.day)+
+      '.\nBấm OK để mở phiếu đó. Bấm Hủy để lập phiếu mới cho buổi '+fmtDate(d)+'.')){choose(waiting);return;}
+    if(last){repeat(last,d,back,p);return;}
+    const near=!a.length&&latest(p);
+    if(near&&confirm('Có thể đã có phiếu của người bệnh này:\n'+[near.patient.name,near.patient.yob,near.patient.hisCode,place(near.patient)].filter(Boolean).join(' · ')+
+      '\n'+previous(near)+'\n\nĐúng người thì bấm OK để mở phiếu đó. Khác người thì bấm Hủy để lập phiếu mới.')){choose(near);return;}
+    register({day:d,group:guess(p.dx),doctor:p.doctor,patient:snap(p),status:'draft',details:[]},back);
+  }
+  function outsider(){
+    register({day:nextFree(),group:groups[0],doctor:live?live.name:'',patient:snap({id:Date.now()}),status:'draft',details:[]},pick);
+  }
+  const latest=p=>db.cases.filter(c=>alike(p,c.patient)).sort((a,b)=>b.day.localeCompare(a.day))[0];
+  // Người vừa gõ tên ở phiếu ngoài khoa có thể đang nằm tại khoa, hoặc đã hội chẩn trước đó.
+  function known(q){
+    const p=ids().find(x=>!x.outAt&&alike(q,x)),c=latest(q);
+    if(p)return {text:p.name+' đang nằm tại khoa, '+place(p)+'.',action:'Đăng ký theo giường',open:()=>newCase(p,pick)};
+    if(c)return {text:c.patient.name+' đã có phiếu hội chẩn '+previous(c),action:'Mở phiếu đó',open:()=>choose(c)};
+    return null;
   }
   function previous(c){
     return c?fmtDate(c.day)+' · '+(c.note?.conclusion||c.note?.plan||c.question):'';
   }
-  function follow(c,d){
-    const {id,note,update,previousId,previousText,...copy}=clone(c);
-    return {...copy,patient:snap(current(c.patient)||c.patient),status:'draft',previousId:c.id,previousText:previous(c),day:d,question:note.outcome==='deferred'?c.question:'',update:'',reason:'Hội chẩn lại'};
+  // Kết quả chép từ lần trước phải ghi rõ là của lần trước. Mục mô tả như vị trí tổn thương thì không cần.
+  function aged(r,d){
+    const v=String(r.value||'').split(' · trước ')[0];   // bỏ số của lần trước nữa, vẫn xem được ở phiếu cũ
+    return !v||HCForm.plainLabels.includes(r.label)||/\(theo phiếu hội chẩn [\d/]+\)$/.test(v)?r:
+      {...r,value:v+' (theo phiếu hội chẩn '+fmtDate(d)+')'};
   }
-  function repeat(c,d,back){
+  function follow(c,d,p){
+    const {id,key,note,update,previousId,previousText,withdrawn,...copy}=clone(c),record=p||current(c.patient);
+    return {...copy,patient:record?snap(record):copy.patient,details:copy.details.map(r=>aged(r,c.day)),status:'draft',previousId:c.id,day:d,question:note.outcome==='deferred'?c.question:'',update:'',reason:'Hội chẩn lại'};
+  }
+  function repeat(c,d,back,p){
     const dup=duplicate(c.patient,d);
     if(dup){choose(dup);toast('Đã có phiếu cho buổi này.');return;}
-    register(follow(c,d),back);
+    const {requestedBy,requestedByName,...copy}=follow(c,d,p);
+    register(copy,back);
   }
   function edit(c){
-    const p=current(c.patient);
-    const obj=clone(c);
-    if(p&&(p.dx!==c.patient.dx||(p.opAt||'')!==c.patient.opAt)&&confirm('Hồ sơ trên sơ đồ đã thay đổi. Dùng thông tin hiện tại cho phiếu này? Hãy kiểm tra lại bệnh lý trước khi gửi.')){
-      if(c.disease===c.patient.dx)obj.disease=p.dx;
-      obj.patient=snap(p);
-    }
-    register(obj,c.status==='draft'?historyPage:open);
+    const p=current(c.patient),diff=changes(c);
+    // Phiếu nháp của buổi đã họp xong thì điền sẵn buổi sắp tới.
+    register({...clone(c),patient:p?snap(p):clone(c.patient),day:c.status==='draft'&&(c.day<today()||over(c.day))?soon():c.day},c.status==='draft'?historyPage:open,
+      [c.status==='draft'&&c.withdrawn?'Đã rút về nháp '+c.withdrawn+'.':'',diff.length?'Hồ sơ giường đã thay đổi từ lúc lập phiếu: '+diff.join('; ')+'. Kiểm tra lại bệnh lý trước khi lưu.':''].filter(Boolean).join(' '));
   }
-  function register(c,back){
+  function register(c,back,remark=''){
     shell('<div class="hc-sheet" id="hc-form"></div>','form',true);
-    const prior=get(c.previousId);
+    const planned=db.sessions[c.day],prior=get(c.previousId),outside=isOutside(c.patient)&&!current(c.patient);
+    const base=clone(c.id?get(c.id):c),tries=[],key=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+    const from=c.id&&c.day<today()?c.day:today(),after=prior?addDays(prior.day,1):from;
     HCForm.mount($('hc-form'),{...c,previousText:previous(prior)},{
-      doctors:docNames(),minDay:prior?addDays(prior.day,1):c.day<today()?c.day:today(),cancel:()=>back(),
-      live:!!live,sameName:ids().some(p=>p.id!==c.patient.id&&fold(p.name)===fold(c.patient.name)),
+      doctors:docNames(),minDay:after>from?after:from,cancel:()=>back(),note:remark,
+      live:!!live,sameName:ids().some(p=>!same(p,c.patient)&&fold(p.name)===fold(c.patient.name)),
+      places:outside?['Phòng khám',...(ward().depts||[]).filter(n=>!/kham benh|khoa ngoai/.test(fold(n)))]:null,
+      lookup:outside&&!c.id&&!prior?known:null,
       async save(value){
-        if(expired||busy)return false;
-        if(!value.day)value.day=c.day;
-        if(duplicate(c.patient,value.day,c.id)){alert('Ca này đã có phiếu trong ngày đã chọn. Hãy chọn buổi khác hoặc mở phiếu cũ ở mục Hồ sơ.');return false;}
-        if(prior&&value.day<=prior.day){alert('Buổi tiếp theo phải sau lần trước.');return false;}
-        const before=clone(db),obj={...c,...value,id:c.id||db.seq++,updatedAt:nowStamp()};
-        if(c.id)Object.assign(get(c.id),obj);else db.cases.push(obj);
-        if(live&&!c.id){obj.requestedBy=live.uid;obj.requestedByName=live.name;}
-        if(!await write()){db=before;return false;}
-        day=obj.day;group='';active=obj.id;badges();
-        if(obj.status==='draft')historyPage('draft');else open();
-        toast(obj.status==='draft'?'Đã lưu nháp ở mục Hồ sơ.':'Đã lưu phiếu cho buổi '+fmtDate(day)+'.');
+        const {previousText,...sent}={...c,...value,day:value.day||c.day,updatedAt:nowStamp()};
+        if(!outside)sent.patient=stored(base);
+        // Mã vừa gõ mà đang là của người khác thì hỏi một lần.
+        const typed=!c.id||his(sent.patient)!==his(c.patient)||fold(sent.patient.name)!==fold(c.patient.name);
+        const owner=outside&&typed&&his(sent.patient)&&ids().concat(db.cases.map(x=>x.patient)).find(x=>his(x)===his(sent.patient)&&x.id!==sent.patient.id&&!same(x,sent.patient));
+        if(owner&&!confirm('Mã BN '+his(owner)+' đang là của '+owner.name+', không phải '+sent.patient.name+'.\nBấm Hủy để sửa mã. Bấm OK thì vẫn lưu với mã này.'))return false;
+        // Mã vừa gõ khớp người đang nằm khoa thì ghi luôn hồ sơ giường, để sau này sửa tên trên giường vẫn nhận ra.
+        const bed=outside&&current(sent.patient);
+        if(bed)sent.patient=snap({...bed,id:sent.patient.id,from:sent.patient.from});
+        if(sent.status!=='draft')delete sent.withdrawn;
+        // Khóa riêng của phiếu mới: mất mạng đúng lúc lưu rồi bấm lại thì sửa đúng phiếu đã có, không tạo thêm.
+        if(!c.id)Object.assign(sent,{key},live&&{requestedBy:live.uid,requestedByName:live.name});
+        tries.push(clone(sent));
+        let done;
+        const ok=await commit(d=>{
+          const old=d.cases.find(x=>c.id?x.id===c.id:x.key===key),clash=[];
+          if(c.id&&!old)return 'Phiếu này không còn trên máy chủ. Chép phần cần giữ rồi bấm Hủy.';
+          if(old&&signed(old))return 'Phiếu này vừa được chốt trên máy khác nên không sửa được nữa. Chép phần cần giữ rồi bấm Hủy.';
+          const from=old&&(tries.find(t=>content(t)===content(old))||(c.id?base:tries[0]));
+          done=old?{...mergeCase(from,sent,old,clash,tries),id:old.id}:{...clone(sent),id:d.seq++};
+          if(duplicate(done.patient,done.day,done.id,d.cases))return 'Ca này đã có phiếu trong ngày đã chọn. Hãy chọn buổi khác hoặc mở phiếu cũ ở mục Hồ sơ.';
+          if(prior&&done.day<=prior.day)return 'Buổi tiếp theo phải sau lần trước.';
+          if(!agree(clash))return false;
+          if(old)d.cases[d.cases.indexOf(old)]=done;else d.cases.push(done);
+        });
+        if(!ok)return false;
+        day=done.day;group='';active=done.id;badges();
+        if(done.status==='draft')historyPage('draft');else open();
+        toast(done.status==='draft'?'Đã lưu nháp ở mục Hồ sơ.':'Đã lưu phiếu cho buổi '+fmtDate(day)+'.'+(planned&&day===c.day&&!db.sessions[day]?' Buổi này vừa được dời, kiểm tra lại ngày họp.':''));
         return true;
       }
     });
   }
+  async function withdraw(c){
+    const why=prompt('Rút phiếu của '+who(c).name+' khỏi buổi '+fmtDate(c.day)+'. Phiếu thành bản nháp, không bị xóa.\nGhi lý do:','');
+    if(why===null)return;
+    if(!why.trim()){alert('Ghi lý do để người khác biết vì sao phiếu không còn trong buổi họp.');return;}
+    const ok=await commit(d=>{
+      const x=d.cases.find(o=>o.id===c.id);
+      if(signed(x))return 'Ca này vừa được chốt trên máy khác nên không rút được.';
+      Object.assign(x,{status:'draft',withdrawn:short(today())+(live?', '+live.name:'')+': '+why.trim()});
+    });
+    if(expired)return;
+    open();if(ok)toast('Đã rút về nháp. Phiếu nằm ở mục Hồ sơ.');
+  }
   function note(c){
     shell(`<div class="hc-sheet"><div class="hc-row hc-between hc-bot"><h2>Ghi ý kiến hội chẩn</h2>${tag(code(c)+' · Thư ký '+meeting().scribe,'again')}</div><div id="hc-note"></div></div>`,'note',true);
-    HCNote.mount($('hc-note'),clone(c),{minDay:c.day,defaultNext:next(c.day),doctors:docNames(),cancel:open,
+    // Phần bác sĩ gõ, không kể người và giờ ghi. “Đã thống nhất” là ô chọn sẵn, không phải bác sĩ vừa đổi.
+    const typed=n=>{const {at,chair,scribe,chairId,scribeId,recordedBy,final,...o}=n||{};return {outcome:'agreed',...o};};
+    let base=clone(typed(c.note));
+    const tries=[],later=c.day<today()?today():addDays(c.day,1);
+    HCNote.mount($('hc-note'),{...clone(c),patient:who(c)},{minDay:c.day,minNext:today(),defaultNext:soon(later),doctors:docNames(),cancel:open,
       live:!!live,chairName:meeting().chairId?meeting().chair:'',canFinalize:!!live&&meeting().chairId===live.uid,
       async save(n){
-        if(expired||busy)return false;
-        const before=clone(db);
-        if(n.final&&n.nextDay&&n.nextDay<=c.day){alert('Vui lòng chọn buổi sau ngày đang họp.');return false;}
-        const entry=get(c.id);
-        entry.note={...n,at:nowStamp(),chair:meeting().chair,scribe:meeting().scribe};
-        if(live)Object.assign(entry.note,{chairId:meeting().chairId,scribeId:meeting().scribeId,recordedBy:live.uid});
-        const reserved=n.final&&n.nextDay&&duplicate(c.patient,n.nextDay);
-        if(reserved&&(signed(reserved)||reserved.status==='draft'||(reserved.previousId&&reserved.previousId!==c.id))){
-          db=before;alert('Ngày này đã có một phiếu khác cần đối chiếu. Hãy kiểm tra Hồ sơ hoặc chọn ngày khác.');return false;
-        }
-        if(reserved)reserved.previousId=c.id;
-        if(n.final&&n.nextDay&&!reserved){
+        const ok=await commit(d=>{
+          const entry=d.cases.find(x=>x.id===c.id),clash=[];
+          if(!entry)return 'Phiếu này không còn trên máy chủ. Chép phần cần giữ rồi bấm Hủy.';
+          const s=d.sessions[entry.day]||baseSession(),theirs=typed(entry.note);
+          if(tries.some(t=>canon(t)===canon(theirs)))base=theirs;   // máy chủ đã nhận bản mình gửi, chỉ mất câu trả lời
+          tries.push(clone(typed(n)));
+          if(signed(entry))return n.final&&canon(theirs)===canon(typed(n))||'Ca này đã được chốt trước đó nên phần vừa sửa chưa lưu. Chép phần cần giữ rồi bấm Hủy.';
+          if(n.final&&entry.status==='draft')return 'Phiếu vừa được rút về nháp '+(entry.withdrawn||'')+'.\nBấm “Lưu nháp” để giữ ý kiến.';
+          if(n.final&&entry.day!==c.day)return 'Phiếu vừa chuyển sang ngày '+fmtDate(entry.day)+'. Bấm “Lưu nháp”, rồi mở lại ở buổi đó để chốt.';
+          if(n.final&&canon(theirs)!==canon(base))return 'Máy khác vừa sửa ý kiến của ca này nên chưa chốt. Bấm “Lưu nháp” để ghép hai bản, rồi mở lại, xem trước và chốt.';
+          const own=n.final?typed(n):merge(base,typed(n),theirs,clash,tries);
+          if(!agree(clash))return false;
+          // Tên, mã BN trên phiếu đi theo sơ đồ giường. Chẩn đoán cũ giữ lại để còn nhắc đối chiếu.
+          const {dx,opAt,doctor,...now}=stored(entry);
+          if(!duplicate(now,entry.day,entry.id,d.cases))Object.assign(entry.patient,now);
+          entry.note={...own,final:n.final,at:nowStamp(),chair:s.chair,scribe:s.scribe};
+          if(live)Object.assign(entry.note,{chairId:s.chairId,scribeId:s.scribeId,recordedBy:live.uid});
+          if(!n.final||!n.nextDay)return;
+          const reserved=duplicate(entry.patient,n.nextDay,entry.id,d.cases);
+          if(reserved&&(signed(reserved)||reserved.status==='draft'||(reserved.previousId&&reserved.previousId!==c.id)))
+            return 'Ngày này đã có một phiếu khác cần đối chiếu. Hãy kiểm tra Hồ sơ hoặc chọn ngày khác.';
+          if(reserved){reserved.previousId=c.id;return;}
           const f=follow(entry,n.nextDay);
-          db.cases.push({...f,id:db.seq++,question:f.question||'Sau khi bổ sung thông tin, khoa cần thống nhất điều gì tiếp theo?',status:'waiting'});
-        }
-        if(!await write()){db=before;return false;}
+          d.cases.push({...f,id:d.seq++,question:f.question||'Sau khi bổ sung thông tin, khoa cần thống nhất điều gì tiếp theo?',status:'waiting'});
+        });
+        if(!ok)return false;
         open();toast(n.final?n.nextDay?'Đã chốt. Đã có phiếu ngày '+fmtDate(n.nextDay)+'.':'Đã chốt kết quả hội chẩn.':'Đã lưu nháp ý kiến.');return true;
       }
     });
   }
 
   function shown(c,projection=false){
-    const prior=get(c.previousId),p=c.patient;
+    const prior=get(c.previousId),p=who(c);
     const info=c.details.filter(o=>o.value||o.status);
     const previousBlock=prior?field('Lần trước · '+short(prior.day),prior.note?.conclusion||prior.note?.plan||prior.question):'';
     const rows=info.map(o=>`<div class="hc-lab"><b>${esc(o.label)}</b><div>${o.status&&o.status!=='Đã có'?tag(o.status+(o.due?' · '+short(o.due):''),o.status==='Không áp dụng'?'':'wait')+' ':''}${esc(o.value||(!o.status?'':o.status==='Đã có'?'Đã có':''))}</div></div>`).join('');
@@ -264,30 +465,28 @@ function createConference(live) {
     </div>`;
   }
   function detail(c){
-    const p=c.patient, now=current(p),a=series(p);
-    const other=a.find(t=>t.day>c.day&&!signed(t));
-    const changed=now&&!signed(c)&&(now.dx!==p.dx||(now.opAt||'')!==p.opAt);
+    const p=who(c),a=series(p),diff=changes(c),happened=since(c);
     return `<section class="hc-panel hc-stack hc-detail">
       <div class="hc-row hc-between"><div>
-        <div class="hc-row hc-min">${tag(code(c),'hc-code')}<span class="hc-sub">${esc(person(p))} · ${esc(place(p))}</span></div>
+        <div class="hc-row hc-min">${tag(code(c),'hc-code')}<span class="hc-sub">${esc(person(p))} · ${esc(place(p))}</span>${happened?`<span class="hc-now">${esc(happened)}</span>`:''}</div>
         <h2>${esc(c.disease)}</h2>
-        <div class="hc-sub">${esc(p.name)} · ${esc(p.hisCode)} · ${esc(c.doctor)} trình ca</div>
+        <div class="hc-sub">${[p.name,p.hisCode,c.doctor+' trình ca'].filter(Boolean).map(esc).join(' · ')}</div>
       </div>
-      <div class="hc-row">${btn('show','Trình chiếu','', 'screen')}${!signed(c)?btn('note','Ghi ý kiến','primary','pen'):btn('again',other?'Mở lần tiếp':'Hội chẩn lại','primary','week')}</div></div>
-      ${changed?'<div class="hc-warn">Hồ sơ giường đã thay đổi. Hãy đối chiếu và cập nhật trước khi trình ca.</div>':''}
+      <div class="hc-row">${btn('show','Trình chiếu','', 'screen')}${!signed(c)?btn('note','Ghi ý kiến','primary','pen'):btn('again',ahead(c)?'Mở lần tiếp':'Hội chẩn lại','primary','week')}</div></div>
+      ${diff.length?`<div class="hc-warn">Hồ sơ giường đã thay đổi: ${esc(diff.join('; '))}. Bấm “Sửa phiếu” để đối chiếu.</div>`:''}
       ${signed(c)?conclusion(c):''}
       ${shown(c)}
       <div class="hc-row hc-between hc-bottom"><span class="hc-sub">${esc(c.reason||c.group)}${live&&c.requestedByName?' · Đề xuất bởi '+esc(c.requestedByName):''}</span><div class="hc-row">
       ${a.length>1?btn('series:'+p.id,'Lịch sử ('+a.length+')','light','clock'):''}
-      ${!signed(c)?btn('edit','Sửa phiếu','soft','pen'):btn('view','Xem phiếu đã chốt','soft')}</div></div>
+      ${!signed(c)?btn('withdraw','Rút về nháp','light')+btn('edit','Sửa phiếu','soft','pen'):btn('view','Xem phiếu đã chốt','soft')}</div></div>
     </section>`;
   }
   function agendaRow(c,i,arr){
-    const p=c.patient,sel=active===c.id;
+    const p=who(c),sel=active===c.id,happened=since(c);
     return `<div class="hc-case ${sel?'current':''} ${groupClass(c)}">
       <button class="hc-casebtn" data-hc="select:${c.id}" aria-pressed="${sel}">
       <span class="hc-row hc-between"><small>${code(c)} &nbsp;·&nbsp; ${esc(c.group)}</small>${chip(c)}</span>
-      <strong>${esc(c.disease)}</strong><span class="hc-sub">${esc(p.name)} · ${esc(c.doctor)}</span></button>
+      <strong>${esc(c.disease)}</strong><span class="hc-sub">${esc(p.name)}${p.from?' · '+esc(p.from):''} · ${esc(c.doctor)}</span>${happened?`<span class="hc-now">${esc(happened)}</span>`:''}</button>
       ${arr.length>1&&!group?`<div class="hc-position">${i?btn('up:'+c.id,'','tiny','up','Đưa '+code(c)+' lên trước'):''}${i<arr.length-1?btn('down:'+c.id,'','tiny','down','Đưa '+code(c)+' xuống dưới'):''}</div>`:''}
     </div>`;
   }
@@ -312,13 +511,14 @@ function createConference(live) {
     const s=meeting(), a=agenda(), filtered=visible(), n=a.filter(signed).length;
     const c=filtered.find(x=>x.id===active)||filtered.find(pending)||filtered[0];
     active=c?.id||null;chosenTopic=false;
-    const dates=Array.from(new Set([day,monday(today()),...db.cases.map(c=>c.day),...Object.keys(db.sessions)])).sort();
+    const dates=days(),old=forgotten().filter(c=>c.day!==day),oldDays=Array.from(new Set(old.map(c=>c.day))).sort();
     const list=filtered.map(agendaRow).join('');
     const draft=all(day).filter(c=>c.status==='draft').length;
     const options=dates.map(d=>`<option value="${d}" ${day===d?'selected':''}>${label(d)} · ${all(d).filter(x=>x.status!=='draft').length} ca</option>`).join('');
-    const dayControl=`<div class="hc-days">${btn('prevday','','','left','Tuần trước')}<select id="hc-day" aria-label="Chọn buổi hội chẩn">${options}</select>${btn('nextday','','','right','Tuần sau')}</div>`;
+    const dayControl=`<div class="hc-days">${btn('prevday','','','left','Buổi trước')}<select id="hc-day" aria-label="Chọn buổi hội chẩn">${options}</select>${btn('nextday','','','right','Buổi sau')}</div>`;
     const empty=!a.length;
-    shell(`<div class="hc-row hc-between hc-hero"><div>${dayControl}
+    shell(`${old.length?`<div class="hc-warn">${old.length} ca của buổi trước chưa chốt.${oldDays.slice(-3).map(d=>btn('day:'+d,'Mở buổi '+short(d),'light')).join('')}</div>`:''}
+      <div class="hc-row hc-between hc-hero"><div>${dayControl}
       <div class="hc-sub hc-by">${esc(s.time)}–${clockText(s,s.duration)} · ${s.duration} phút &nbsp; / &nbsp; Chủ trì <b>${esc(s.chair)}</b> &nbsp; / &nbsp; Thư ký <b>${esc(s.scribe)}</b></div></div>
       <div class="hc-row">${btn('config','Thiết lập buổi họp','','people')}${btn('pick','Đăng ký ca','primary','plus')}</div></div>
       <div class="hc-layout">
@@ -330,12 +530,12 @@ function createConference(live) {
         ${s.topic?`<button class="hc-topic" data-hc="topic"><small>CHUYÊN ĐỀ · 15 PHÚT</small><b>${esc(s.topic)}</b><span>${esc(s.speaker)} &nbsp; →</span></button>`:''}
         ${rundown(s)}
       </aside>
-      ${c?detail(c):`<section class="hc-panel hc-empty">${icon('week',32)}<h2>${empty?'Buổi này chưa có ca đăng ký':'Chưa có ca thuộc nhóm này'}</h2>${empty?btn('pick',live?'Chọn người bệnh':'Chọn bệnh nhân mẫu','primary','plus'):btn('all','Xem tất cả ca','soft')}${day!==monday(today())?btn('today','Về thứ Hai gần nhất','light'):''}</section>`}
+      ${c?detail(c):`<section class="hc-panel hc-empty">${icon('week',32)}<h2>${empty?'Buổi này chưa có ca đăng ký':'Chưa có ca thuộc nhóm này'}</h2>${empty?btn('pick',live?'Chọn người bệnh':'Chọn bệnh nhân mẫu','primary','plus'):btn('all','Xem tất cả ca','soft')}${day!==openDay()?btn('today','Về buổi sắp tới','light'):''}</section>`}
       </div>`);
     if(c)syncSlide();else blankScreen();
   }
   function sessionEdit(){
-    const s=meeting();
+    const s=meeting(),sent=[];
     const locked=live&&all(day).some(signed);
     function staffSelect(k,t){
       if(!live)return control(k,t,'text','required');
@@ -346,7 +546,7 @@ function createConference(live) {
     const control=(key,title,type='text',extra='')=>`<label>${title}<input name="${key}" type="${type}" value="${esc(s[key])}" ${extra}></label>`;
     shell(`<form class="hc-panel hc-settings hc-sheet hc-stack"><h2>Thiết lập buổi họp</h2>
       <div class="hc-two">${control('time','Giờ bắt đầu','time','required')}${control('duration','Thời lượng dự kiến (phút)','number','required min="10" max="240"')}</div>
-      <label>Ngày họp<input type="date" required name="date" value="${day}"></label><p class="hc-sub">Đổi ngày sẽ chuyển cả buổi và phiếu chưa chốt. Buổi đã có kết luận được giữ nguyên ngày.</p>
+      <label>Ngày họp<input type="date" required name="date" value="${day}"></label><p class="hc-sub">Đổi ngày sẽ chuyển cả buổi và phiếu chưa chốt. Ngày mới đã có buổi chưa chốt thì gộp hai buổi. Buổi đã có kết luận được giữ nguyên ngày.</p>
       <div class="hc-two">${staffSelect('chair','Chủ trì')}${staffSelect('scribe','Thư ký')}</div>
       ${live?'<p class="hc-sub">Chỉ tài khoản chủ trì của buổi này được chốt. Đã chốt ca thì giữ nguyên người chủ trì và thư ký.</p>':''}
       ${control('attend','Thành viên tham dự')}
@@ -354,10 +554,11 @@ function createConference(live) {
       ${control('topic','Tên chuyên đề (tùy chọn)')}${control('speaker','Người trình bày')}
       <label>Điểm cần nhớ và nguồn tham khảo<textarea name="takeaway" rows="4">${esc(s.takeaway)}</textarea></label>
       <div class="hc-row hc-between">${btn('agenda','Quay lại')}<button class="hc-btn primary">Lưu buổi họp</button></div></form>`,'config',true);
+    root.querySelector('form').oninput=e=>{e.currentTarget.dataset.dirty='';};
     root.querySelector('form').onsubmit=async e=>{
       e.preventDefault();
       if(busy)return;
-      const before=clone(db),oldDay=day;
+      const oldDay=day;
       const {date,...obj}=Object.fromEntries(new FormData(e.target));
       if(live){
         for(const k of ['chair','scribe']){
@@ -366,15 +567,30 @@ function createConference(live) {
         }
       }
       if(!obj.chair?.trim()||!obj.scribe?.trim()||(live?obj.chairId===obj.scribeId:obj.chair.trim()===obj.scribe.trim()))return alert('Vui lòng chọn hai người khác nhau cho vai trò chủ trì và thư ký.');
-      if(date!==day){
-        if(all(day).some(signed)||all(date).length||db.sessions[date])return alert('Buổi này đã chốt ca hoặc ngày mới đã có buổi khác. Hãy chọn ngày trống cho buổi chưa chốt.');
-        if(all(day).some(c=>get(c.previousId)?.day>=date))return alert('Ngày mới phải sau lần hội chẩn trước của tất cả các ca.');
-        if(!confirm('Chuyển cả buổi và '+all(day).length+' phiếu sang ngày '+fmtDate(date)+'?'))return;
-        all(day).forEach(c=>{c.day=date;});
-        delete db.sessions[day];day=date;
+      obj.duration=Number(obj.duration);
+      if(date!==oldDay){
+        const stay=all(date).length,move=all(oldDay).length;
+        if(!confirm(stay||db.sessions[date]?'Ngày '+fmtDate(date)+' đã có buổi họp'+(stay?' với '+stay+' phiếu':'')+'. Gộp '+move+' phiếu của buổi '+fmtDate(oldDay)+' vào đó, dùng giờ, chủ trì, thư ký và chuyên đề vừa nhập?'
+          :'Chuyển cả buổi và '+move+' phiếu sang ngày '+fmtDate(date)+'?'))return;
       }
-      db.sessions[day]={...obj,duration:Number(obj.duration)};
-      if(await write())open();else {db=before;day=oldDay;}
+      sent.push(obj);
+      const ok=await commit(d=>{
+        if(s.chairId&&!d.sessions[oldDay])return date!==oldDay&&canon(d.sessions[date])===canon(obj)||'Buổi này vừa được dời sang ngày khác trên máy khác. Chép phần cần giữ rồi bấm Quay lại.';
+        const move=d.cases.filter(c=>c.day===oldDay),clash=[],mine=merge(s,obj,d.sessions[oldDay]||s,clash,sent);
+        if(date===oldDay){
+          d.sessions[date]=mine;
+          return agree(clash)?undefined:false;
+        }
+        const stay=d.cases.filter(c=>c.day===date);
+        if([...move,...stay].some(signed))return 'Buổi đã có ca chốt thì giữ nguyên ngày. Phiếu chưa chốt có thể đổi ngày từng phiếu ở “Sửa phiếu”.';
+        if(move.some(c=>d.cases.find(x=>x.id===c.previousId)?.day>=date))return 'Ngày mới phải sau lần hội chẩn trước của tất cả các ca.';
+        const twice=move.find(c=>duplicate(c.patient,date,c.id,stay));
+        if(twice)return twice.patient.name+' có phiếu ở cả hai buổi. Đổi ngày một phiếu trước khi gộp.';
+        if(!agree(clash))return false;
+        move.forEach(c=>{c.day=date;});
+        delete d.sessions[oldDay];d.sessions[date]=mine;
+      });
+      if(ok&&!expired){day=date;open();}
     };
   }
 
@@ -382,7 +598,7 @@ function createConference(live) {
     shell(`<div class="hc-row hc-between hc-bot"><div><h2>${esc(title)}</h2><p class="hc-sub">${esc(sub)}</p></div>
         ${kind==='pick'?btn('agenda','Về buổi họp','','back'):btn('pick','Đăng ký ca','primary','plus')}</div>
       <div class="hc-panel hc-stack"><div class="hc-row hc-between"><input class="hc-search" type="search" aria-label="Tìm hồ sơ" placeholder="Tìm tên, mã BN, bệnh lý, bác sĩ…" id="hc-search">${actions}</div>
-      <div id="hc-rows">${rows.join('')}</div><p class="hc-sub" id="hc-none" ${rows.length?'hidden':''}>Không có hồ sơ phù hợp.</p></div>`,kind);
+      <div id="hc-rows">${rows.join('')}</div><p class="hc-sub" id="hc-none" ${rows.length?'hidden':''}>Không có hồ sơ phù hợp.${kind==='pick'?' Người bệnh ở phòng khám hoặc khoa khác thì bấm “Người bệnh ngoài khoa”.':''}</p></div>`,kind);
     $('hc-search').oninput=e=>{
       const q=fold(e.target.value.trim());
       let n=0;Array.from($('hc-rows').children).forEach(r=>{r.hidden=!fold(r.textContent).includes(q);if(!r.hidden)n++});
@@ -390,20 +606,21 @@ function createConference(live) {
     };
   }
   function pick(){
-    const list=ids().sort((a,b)=>score(a)-score(b));
-    function score(p){return (/^(u |nhan giap)/.test(fold(p.dx))?0:5)+(p.outAt?2:0)+(duplicate(p,day)?1:0);}
-    const target=day<today()?monday(today()):day;
+    const target=nextFree();
+    // Người vào viện lại chỉ hiện đợt đang nằm.
+    const list=ids().filter(p=>!p.outAt||current(p)===p).sort((a,b)=>score(a)-score(b));
+    function score(p){return (/(^|[ ;+(])(u|k|ung thu|carcinoma|nhan giap)( |$)/.test(fold(p.dx))?0:5)+(p.outAt?2:0)+(duplicate(p,target)?1:0);}
     const rows=list.map(p=>{
       const c=duplicate(p,target);
       return `<button class="hc-listrow" data-hc="new:${p.id}"><span><b>${esc(p.name)}</b><span>${esc(p.hisCode)} · ${esc(place(p))}</span></span>
         <span>${esc(p.dx)}<span>${esc(p.doctor)}</span></span>${c?chip(c):tag('Đăng ký','ok')}${icon('right')}</button>`;
     });
-    listView(live?'Chọn người bệnh':'Chọn người bệnh mẫu',rows,'Dự kiến '+label(day<today()?monday(today()):day)+'. Ca đã có phiếu sẽ mở lại để xem.','pick');
+    listView(live?'Chọn người bệnh':'Chọn người bệnh mẫu',rows,'Dự kiến '+label(target)+'. Ca đã có phiếu sẽ mở lại để xem.','pick',btn('outside','Người bệnh ngoài khoa','soft','plus'));
   }
   function historyPage(filter='',pid){
     const cases=(pid?series(get(active).patient):db.cases).filter(c=>!filter||(filter==='draft'?c.status==='draft':filter==='signed'?signed(c):pending(c))).sort((a,b)=>b.day.localeCompare(a.day));
-    const rows=cases.map(c=>`<button class="hc-listrow" data-hc="select:${c.id}"><span><b>${esc(c.patient.name)}</b><span>${esc(c.patient.hisCode)} · ${esc(place(c.patient))}</span></span>
-      <span>${code(c)} · ${esc(c.disease||c.patient.dx||'Chưa ghi bệnh lý')}<span>${fmtDate(c.day)} · ${esc(c.doctor)}</span></span>${chip(c)}${icon('right')}</button>`);
+    const rows=cases.map(c=>`<button class="hc-listrow" data-hc="select:${c.id}"><span><b>${esc(who(c).name)}</b><span>${[who(c).hisCode,place(c.patient)].filter(Boolean).map(esc).join(' · ')}</span></span>
+      <span>${code(c)} · ${esc(c.disease||c.patient.dx||'Chưa ghi bệnh lý')}<span>${fmtDate(c.day)} · ${esc(c.doctor)}${c.status==='draft'&&c.withdrawn?' · Rút '+esc(c.withdrawn):''}</span></span>${chip(c)}${icon('right')}</button>`);
     listView(pid?'Lịch sử · '+cases[0]?.patient.name:'Hồ sơ hội chẩn',rows,'Gồm cả người bệnh đã ra khoa. Chọn phiếu để xem hoặc tiếp tục nhập.','history',
       pid?btn('history','Tất cả hồ sơ'):`<select id="hc-filter" aria-label="Trạng thái phiếu">${Object.entries({'':'Tất cả trạng thái',draft:'Bản nháp',pending:'Chưa chốt',signed:'Đã chốt'}).map(([k,v])=>`<option value="${k}" ${filter===k?'selected':''}>${v}</option>`).join('')}</select>`);
     if(!pid)$('hc-filter').onchange=e=>historyPage(e.target.value);
@@ -419,23 +636,34 @@ function createConference(live) {
     const s=meeting(),c=get(active);
     const meta=`<div class="hc-row hc-between hc-slidehead"><small>KHOA NGOẠI &nbsp;/&nbsp; HỘI CHẨN UNG THƯ &nbsp; · &nbsp; ${live?'NỘI BỘ':'DỮ LIỆU GIẢ'}</small><b>${fmtDate(day)}</b></div>`;
     if(chosenTopic)return meta+`<div class="hc-talk hc-stack"><small>CHUYÊN ĐỀ CẬP NHẬT · 15 PHÚT</small><h1>${esc(s.topic)}</h1><div>${esc(s.speaker)}</div>${field('Điểm cần nhớ và tài liệu',s.takeaway)}</div>`;
-    return !c?meta:meta+`<div class="hc-stack hc-slidebody"><div class="hc-row hc-between"><h1>${code(c)} · ${esc(c.disease)}</h1><div>${esc(person(c.patient))} · ${esc(c.group)}</div></div>${shown(c,true)}</div>`;
+    return !c?meta:meta+`<div class="hc-stack hc-slidebody"><div class="hc-row hc-between"><h1>${code(c)} · ${esc(c.disease)}</h1><div>${esc(person(who(c)))} · ${esc(c.group)}${since(c)?` · <span class="hc-now">${esc(since(c))}</span>`:''}</div></div>${shown(c,true)}</div>`;
+  }
+  // Cửa sổ máy chiếu bị tải lại thì trắng trang, dựng lại khung rồi mới đưa nội dung vào.
+  function projector(){
+    if(!display||display.closed)return null;
+    const doc=display.document;
+    if(!doc.getElementById('hc-root')){
+      doc.title=live?'Màn hình hội chẩn · Nội bộ':'Màn hình hội chẩn · Dữ liệu giả';
+      doc.documentElement.lang='vi';
+      document.querySelectorAll('style').forEach(el=>doc.head.append(el.cloneNode(true)));
+      doc.body.innerHTML='<div id="hc-root" class="hc-project"></div>';
+    }
+    return doc.getElementById('hc-root');
   }
   function blankScreen(){
-    if(display&&!display.closed)display.document.getElementById('hc-root').textContent='Tạm dừng trình chiếu';
+    const el=projector();
+    if(el)el.textContent='Tạm dừng trình chiếu';
   }
   function syncSlide(){
-    if(display&&!display.closed)display.document.getElementById('hc-root').innerHTML=slideBody();
+    const el=projector(),shows=chosenTopic?'topic':String(active);
+    if(!el)return;
+    el.innerHTML=slideBody();
+    if(el.dataset.shows!==shows){el.dataset.shows=shows;display.scrollTo(0,0);}
   }
   function separate(){
     if(!display||display.closed){
       display=window.open('about:blank','_blank','popup,width=1200,height=840');
       if(!display){alert('Trình duyệt đã chặn cửa sổ mới. Có thể tiếp tục trình chiếu ngay trên trang này.');return;}
-      const doc=display.document;
-      doc.title=live?'Màn hình hội chẩn · Nội bộ':'Màn hình hội chẩn · Dữ liệu giả';
-      doc.documentElement.lang='vi';
-      document.querySelectorAll('style').forEach(el=>doc.head.append(el.cloneNode(true)));
-      doc.body.innerHTML='<div id="hc-root" class="hc-project"></div>';
     }
     syncSlide();
     if(!chosenTopic){open();toast('Kéo cửa sổ mới sang máy chiếu. Chọn ca tại đây để đổi nội dung.');}
@@ -459,29 +687,49 @@ function createConference(live) {
   }
   function changeDate(d){day=d;group='';active=null;open();}
   async function move(id,step){
-    const arr=agenda(),c=get(id),other=arr[arr.indexOf(c)+step];if(!other)return;
-    const i=db.cases.indexOf(c),j=db.cases.indexOf(other);
-    [db.cases[i],db.cases[j]]=[other,c];if(await write())open();else [db.cases[i],db.cases[j]]=[c,other];
+    const arr=agenda(),other=arr[arr.findIndex(c=>c.id===+id)+step];if(!other)return;
+    await commit(d=>{
+      const i=d.cases.findIndex(c=>c.id===+id),j=d.cases.findIndex(c=>c.id===other.id);
+      if(i<0||j<0)return 'Danh sách ca vừa thay đổi. Hãy xem lại thứ tự.';
+      [d.cases[i],d.cases[j]]=[d.cases[j],d.cases[i]];
+    });
+    if(!expired)open();
   }
-  function act(action){
+  async function act(action){
     if(busy||expired)return;
     const [a,id]=action.split(':'),c=get(active);
     switch(a){
-      case 'refresh':if(live)live.reload(day,active);break;
+      case 'refresh':if(await sync()){open();toast('Đã tải dữ liệu mới nhất.');}break;
       case 'reset':reset();break;
-      case 'agenda':open();break;
+      case 'agenda':if(mode==='config'&&root.querySelector('form[data-dirty]')&&!confirm('Bỏ các thay đổi chưa lưu?'))break;open();break;
       case 'all':group='';open();break;
-      case 'today':changeDate(monday(today()));break;
-      case 'prevday':changeDate(addDays(day,-7));break;
-      case 'nextday':changeDate(addDays(day,7));break;
+      case 'today':changeDate(openDay());break;
+      case 'day':changeDate(id);break;
+      // Mũi tên dừng ở mọi buổi có ca hoặc có lịch, và ở từng thứ Hai để đăng ký trước.
+      case 'prevday':{const a=days().filter(d=>d<day).pop(),m=monday(addDays(day,-7));changeDate(a>m?a:m);break;}
+      case 'nextday':{const a=days().find(d=>d>day),m=next(day);changeDate(a<m?a:m);break;}
       case 'up':move(id,-1);break;
       case 'down':move(id,1);break;
       case 'select':
         if(mode==='agenda'&&get(id).day===day){active=+id;open();if(innerWidth<=760)root.querySelector('.hc-detail')?.scrollIntoView();}
-        else choose(get(id));
+        else{if(get(id).status==='draft')await sync(true);if(!expired)choose(get(id));}
         break;
-      case 'config':sessionEdit();break;
-      case 'note':case 'view':note(c);break;
+      case 'view':note(c);break;
+      // Lấy bản mới nhất trước khi gõ. Mất mạng thì vẫn mở, lúc lưu app sẽ ghép.
+      case 'config':case 'note':case 'edit':case 'withdraw':{
+        const had=db.sessions[day];
+        await sync(true);
+        if(expired)return;
+        const x=get(active);
+        if(x&&(a!=='config'||had&&!db.sessions[day]))day=x.day;   // máy khác vừa dời ca hoặc cả buổi
+        if(a==='config')sessionEdit();
+        else if(a==='note'&&x.status==='draft'){open();toast('Phiếu này vừa được rút về nháp trên máy khác.');}
+        else if(a==='note')note(x);
+        else if(signed(x)){open();toast('Ca này vừa được chốt trên máy khác.');}
+        else if(a==='edit')edit(x);
+        else withdraw(x);
+        break;
+      }
       case 'topic':slide(true);break;
       case 'show':slide();break;
       case 'separate':separate();break;
@@ -489,14 +737,18 @@ function createConference(live) {
         const arr=visible(),i=arr.indexOf(c)+(a==='prev'?-1:1);
         if(arr[i]){active=arr[i].id;slide();}break;
       }
-      case 'edit':edit(c);break;
       case 'again':{
-        const f=series(c.patient).reverse().find(t=>t.day>c.day&&!signed(t));
-        if(f)choose(f);else repeat(c,c.day<today()?monday(today()):next(c.day),open);
+        await sync(true);
+        if(expired)return;
+        const x=get(active),f=ahead(x),z=series(x.patient).find(signed);
+        if(f)choose(f);else repeat(z,soon(z.day<today()?today():addDays(z.day,1)),open);
         break;
       }
       case 'pick':pick();break;
+      case 'outside':await sync(true);if(!expired)outsider();break;
       case 'new':{
+        await sync(true);
+        if(expired)return;
         const patient=ids().find(p=>p.id===+id);
         if(!patient){toast('Hồ sơ đã thay đổi. Vui lòng chọn lại.');pick();return;}
         newCase(patient,pick);break;
@@ -518,8 +770,13 @@ function createConference(live) {
     if(el.id==='hc-day')changeDate(el.value);
     if(el.id==='hc-group'){group=el.value;open();}
     if(el.dataset.taskid){
-      const t=get(el.dataset.taskid).note.tasks[+el.dataset.index];t.done=el.checked;
-      if(await write())tasks();else {t.done=!el.checked;el.checked=t.done;}
+      const id=+el.dataset.taskid,i=+el.dataset.index,text=get(id).note.tasks[i].text;
+      await commit(d=>{
+        const t=d.cases.find(c=>c.id===id)?.note?.tasks[i];
+        if(!t||t.text!==text)return 'Danh sách việc vừa thay đổi. Hãy xem lại.';
+        t.done=el.checked;
+      });
+      if(!expired)tasks();
     }
   },events);
   document.addEventListener('keydown',e=>{
@@ -535,7 +792,9 @@ function createConference(live) {
     root.hidden=true;root.inert=false;root.removeAttribute('aria-busy');root.replaceChildren();
     document.body.classList.remove('hc-active');
   }
-  window.addEventListener('pagehide',()=>{if(display&&!display.closed)display.close();},events);
-  function resume(d,id){if(d)day=d;active=id;open();}
-  return {open,pick,patient,badges,badge,link,dispose,resume};
+  window.addEventListener('pagehide',e=>{if(!e.persisted&&display&&!display.closed)display.close();},events);
+  window.addEventListener('beforeunload',e=>{
+    if(root.querySelector('form[data-dirty]')||document.getElementById('oc-dialog')){e.preventDefault();e.returnValue='';}
+  },events);
+  return {open,pick,patient,badges,badge,link,dispose};
 }

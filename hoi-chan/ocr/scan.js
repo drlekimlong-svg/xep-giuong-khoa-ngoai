@@ -30,6 +30,7 @@ window.hcScan=(()=>{
   b.onclick=()=>open(row,key());
   top.insertBefore(b,top.querySelector('select, [data-remove]'));
  }
+ let subject=()=>({});
  function intro(form,details){
   if(!form.querySelector('[data-scan]'))return;
   // training:start
@@ -45,6 +46,7 @@ window.hcScan=(()=>{
   form.querySelector('.hcf-intro').after(panel);
   panel.classList.add('bs-single');
   // training:end
+  subject=details.who||subject;
   attachSheets(form,details);
  }
  // Sheet scanner
@@ -76,7 +78,7 @@ window.hcScan=(()=>{
   dlg.innerHTML=`<div class="oc-head"><div><small>QUÉT CHỮ  /  ${practice?'TẬP HUẤN':'HỘI CHẨN'}</small><h2 id="oc-label"></h2></div><button type="button" id="oc-close" aria-label="Đóng">×</button></div>
   <div class="oc-body">
    <div id="oc-pick">
-    <p class="oc-lead">Chỉ chụp phần chữ in cần dùng. Tránh tên, mã bệnh nhân và mã vạch.</p>
+    <p class="oc-lead">Chỉ chụp phần chữ in cần dùng.</p>
     <div class="oc-pair">
      <button type="button" id="oc-cam"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h3l2-3h6l2 3h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>Mở camera</button>
      <button type="button" id="oc-filebtn"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m3 18 6-6 4 4 3-3 5 5"/><circle cx="15" cy="8" r="1.6"/></svg>Chọn ảnh</button>
@@ -101,7 +103,8 @@ window.hcScan=(()=>{
     <div class="oc-caption oc-proof-label">Ảnh đối chiếu<button type="button" id="oc-zoom" aria-pressed="false">Phóng to</button></div><div id="oc-proof" class="oc-surface"></div>
     <label class="oc-caption" for="oc-result">Chữ nhận được <span>· có thể sửa</span></label>
     <textarea autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" id="oc-result" rows="3"></textarea>
-    <p class="oc-caution">Có thể đọc sai số, dấu phẩy, đơn vị, từ “không” hoặc bên trái và phải. Xóa thông tin nhận dạng nếu có.</p>
+    <p class="oc-caution">Có thể đọc sai số, dấu phẩy, đơn vị, từ “không” hoặc bên trái và phải.</p>
+    <p class="oc-caution" id="oc-named" hidden>Chữ vừa đọc có họ tên hoặc mã BN và sẽ hiện trên màn chiếu. Xóa nếu không cần, hoặc cứ điền.</p>
     <label id="oc-agree"><input type="checkbox" id="oc-ok">Tôi đã đối chiếu phiếu gốc, đúng người bệnh, đợt điều trị và ô nhập.</label>
     <div class="oc-actions"><button id="oc-again">Quét lại</button><button id="oc-insert" class="oc-primary" disabled></button></div>
    </div>
@@ -204,7 +207,7 @@ window.hcScan=(()=>{
   };
   $('all').onclick=()=>{
    box=null;start=null;needsCrop=false;region.hidden=true;message();
-   $('hint').textContent='Đã chọn cả ảnh. Kiểm tra không có thông tin định danh trước khi đọc.';
+   $('hint').textContent='Đã chọn cả ảnh.';
   };
   const pos=e=>{
    const r=image.getBoundingClientRect(),clamp=x=>Math.max(0,Math.min(1,x));
@@ -269,6 +272,7 @@ window.hcScan=(()=>{
      const text=e.data.text?.trim();
      if(!text)return retry('Chưa thấy chữ rõ. Hãy chọn sát một dòng hoặc chụp lại đủ sáng.');
      stop();proof.replaceChildren(c);result.value=text;resetConfirm();show('review');zoom(false);
+     const head=sheetHeader(text);$('named').hidden=!(head.code||head.name||sheetOwner(head,subject()).same);
     };
     job.postMessage({wasm,language,png:buf},[buf]);
    }catch{fail()}

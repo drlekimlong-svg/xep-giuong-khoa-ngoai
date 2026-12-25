@@ -31,6 +31,10 @@
     'Gan mật': ['Số lượng và kích thước u', 'Chức năng gan', 'AFP', 'Mạch máu', 'Tổn thương ngoài gan'],
     'U tuyến giáp': ['TI-RADS và hệ thống sử dụng', 'Bethesda', 'Chức năng tuyến giáp', 'Phẫu thuật trước đó', 'Giải phẫu bệnh']
   };
+  // Kết quả mang từ lần hội chẩn trước, chưa phải kết quả mới (xem follow() trong app.js).
+  const carried = value => /\(theo phiếu hội chẩn [\d/]+\)$/.test(value || '') && !/ · trước /.test(value);
+  // Mục mô tả, không phải kết quả có ngày làm.
+  const plainLabels = Object.values(templates).flat().filter(item => !item[2]).map(item => item[0]);
   const pending = status => status === 'Đang chờ' || status === 'Chưa có';
   const escape = value => String(value ?? '').replace(/[&<>"']/g, c =>
     ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
@@ -74,8 +78,10 @@
     };
   }
 
-  function mount(el, initial, {save, cancel, minDay = '', doctors = [], live = false, sameName = false}) {
+  function mount(el, initial, {save, cancel, minDay = '', doctors = [], live = false, sameName = false, places = null, lookup = null, note = ''}) {
     const p = initial.patient || {};
+    // Người bệnh ngoài khoa: có danh sách nơi gửi thì họ tên, năm sinh, mã BN nhập ngay trên phiếu.
+    const outside = !!places;
     const again = !!(initial.previousId || initial.previousText);
     const editing = initial.status === 'ready' || initial.status === 'waiting';
     let group = groups.includes(initial.group) ? initial.group : groups[0];
@@ -85,15 +91,27 @@
     const admittedAt = String(p.admittedAt ?? '').replace(/^(\d{4})-(\d{2})-(\d{2}).*$/, '$3/$2/$1');
     const identity = [live ? '' : hisCode, p.gender === 'M' ? 'Nam' : p.gender === 'F' ? 'Nữ' : '', p.yob,
       p.room && 'P. ' + p.room, p.bed && 'Giường ' + p.bed].filter(Boolean).join(' · ');
-    const cache = new Map([[group, {disease: initial.disease ?? p.dx ?? '', details: initial.details || []}]]);
+    let shown = {disease: initial.disease ?? p.dx ?? '', details: initial.details || []};
     let changed = false, saving = false;
 
     el.innerHTML = `<form class="hcf" autocomplete="off" novalidate>
       <div class="hcf-intro">
         <h2>${again ? 'Hội chẩn lại' : editing ? 'Cập nhật phiếu hội chẩn' : 'Đăng ký hội chẩn'}</h2>
-        <div><strong>${escape(p.name)}</strong> <span>${escape(identity)}</span></div>
+        ${outside ? '<div>Người bệnh ngoài khoa</div>' : `<div><strong>${escape(p.name)}</strong> <span>${escape(identity)}</span></div>`}
       </div>
-      ${live ? `<div class="hcf-identity">
+      ${note ? `<div class="hcf-caution">${escape(note)}</div>` : ''}
+      ${outside ? `<div class="hcf-identity hcf-outside">
+        <label>Nơi gửi<select name="from" required><option value="">Chọn nơi gửi</option>${options(places, p.from)}${
+          p.from && !places.includes(p.from) ? options([p.from], p.from) : ''}<option value="*">Nơi khác (gõ tên)</option></select>
+          <input name="fromOther" type="text" placeholder="Tên khoa, phòng khám, bệnh viện" aria-label="Tên nơi gửi" hidden></label>
+        <label>Họ tên<input name="name" type="text" value="${escape(p.name)}" required></label>
+        <label>Năm sinh<input name="yob" type="text" inputmode="numeric" maxlength="4" value="${escape(p.yob)}" required></label>
+        <label>Giới<select name="gender" required><option value="">Chọn</option><option value="M"${p.gender === 'M' ? ' selected' : ''}>Nam</option><option value="F"${p.gender === 'F' ? ' selected' : ''}>Nữ</option></select></label>
+        <label>Mã BN <small>nếu có</small><input name="hisCode" type="text" inputmode="numeric" maxlength="8" value="${escape(hisCode)}"></label>
+        <div class="hcf-known" data-known role="status" hidden></div>
+        ${live ? '<p>Không ghi họ tên, mã BN, số điện thoại hoặc địa chỉ vào phần bệnh lý và nội dung trình chiếu.</p>' : ''}
+      </div>` : ''}
+      ${live && !outside ? `<div class="hcf-identity">
         <div class="hcf-identifiers">
           <strong>${hisCode ? 'Mã BN ' + escape(hisCode) : 'Chưa có mã BN'}</strong>
           <span>Vào khoa ${escape(admittedAt || 'chưa rõ ngày')}</span>
@@ -156,6 +174,24 @@
     const list = form.querySelector('[data-details]');
     const notice = form.querySelector('[data-status]');
     const byReason = [...form.querySelectorAll('[data-reason]')];
+    // Đánh dấu có chữ chưa lưu, để trang hỏi trước khi rời đi.
+    const touch = (value = true) => { changed = value; form.toggleAttribute('data-dirty', value); };
+    // Người bệnh của phiếu lúc này: ô nhập nếu là người ngoài khoa, còn lại lấy từ sơ đồ giường.
+    const subject = () => !outside ? p : {...p, name: field('name').value.trim().replace(/\s+/g, ' '), yob: field('yob').value.trim(),
+      gender: field('gender').value, hisCode: field('hisCode').value.trim(),
+      from: (field('from').value === '*' ? field('fromOther').value : field('from').value).trim()};
+    function known() {
+      const box = form.querySelector('[data-known]'), found = lookup && lookup(subject());
+      box.hidden = !found;
+      box.replaceChildren();
+      if (!found) return;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = found.action;
+      button.onclick = () => { if (!saving && (!hasText() || window.confirm('Mở hồ sơ đó và bỏ phần đang gõ trên phiếu này?'))) { touch(false); found.open(); } };
+      box.append(found.text + ' ', button);
+    }
+    const hasText = () => ['disease', 'question', 'summary', 'wish'].some(name => field(name).value.trim()) || readDetails().some(x => x.value);
     function reasonState() {
       byReason.forEach((button, i) => button.setAttribute('aria-pressed', String(field('reason').value.trim() === reasons[i])));
     }
@@ -189,14 +225,14 @@
       status?.addEventListener('change', updateRow);
       row.querySelector('[data-remove]')?.addEventListener('click', () => {
         row.remove();
-        changed = true;
+        touch();
         refresh();
       });
       updateRow();
       return row;
     }
     function showDetails() {
-      const data = cache.get(group) || {disease: p.dx || '', details: []};
+      const data = shown;
       field('disease').value = data.disease;
       form.querySelector('[data-specialty]').textContent = group;
       list.replaceChildren();
@@ -216,7 +252,7 @@
           const idx = readDetails().findIndex(item => item.label === label);
           const row = idx < 0 ? addRow({label}) : list.children[idx];
           row.querySelector('[data-value]').focus();
-          changed = true;
+          touch();
         };
         quick.appendChild(button);
       });
@@ -244,14 +280,23 @@
     }
     async function submit(draft) {
       if (saving) return;
-      if (live && !validate(field('identityConfirmed'), field('identityConfirmed').checked ? '' :
+      if (outside) {
+        const who = subject(), year = new Date().getFullYear();
+        if (!validate(field('from'), who.from ? '' : 'Chọn nơi gửi người bệnh.')) return;
+        if (!validate(field('name'), who.name ? '' : 'Nhập họ tên người bệnh.')) return;
+        if (!validate(field('yob'), /^\d{4}$/.test(who.yob) && +who.yob > year - 125 && +who.yob <= year ? '' : 'Nhập năm sinh, bốn chữ số.')) return;
+        if (!validate(field('gender'), who.gender ? '' : 'Chọn giới.')) return;
+        if (!validate(field('hisCode'), !who.hisCode || /^\d{8}$/.test(who.hisCode) ? '' : 'Mã BN gồm 8 chữ số. Chưa có thì để trống.')) return;
+      }
+      if (live && !outside && !validate(field('identityConfirmed'), field('identityConfirmed').checked ? '' :
         'Đối chiếu và xác nhận đúng người bệnh, đúng đợt điều trị trước khi lưu.')) return;
       const data = {...initial, group};
+      if (outside) data.patient = {...subject(), yob: +field('yob').value};
       for (const key of ['day', 'doctor', 'disease', 'reason', 'question', 'summary', 'wish', 'update']) {
         if (field(key)) data[key] = field(key).value.trim();
       }
       if (!draft) {
-        if (!validate(field('day'), !data.day || data.day < minDay ? 'Chọn buổi hội chẩn từ hôm nay trở đi.' : '')) return;
+        if (!validate(field('day'), !data.day || data.day < minDay ? 'Chọn buổi hội chẩn từ ngày ' + minDay.split('-').reverse().join('/') + ' trở đi.' : '')) return;
         if (!validate(field('doctor'), data.doctor ? '' : 'Nhập tên bác sĩ trình ca.')) return;
         if (!validate(field('disease'), data.disease ? '' : 'Nhập bệnh lý cần hội chẩn.')) return;
         if (!validate(field('question'), data.question ? '' : 'Ghi câu hỏi cần khoa thống nhất.')) return;
@@ -280,7 +325,7 @@
         saving = false;
       }
       if (saved) {
-        changed = false;
+        touch(false);
         notice.textContent = draft ? 'Đã lưu nháp.' : 'Đã lưu phiếu.';
       } else {
         notice.textContent = 'Chưa xác nhận được việc lưu. Nội dung vẫn còn trên phiếu. Hãy kiểm tra trước khi thử lại.';
@@ -291,23 +336,30 @@
       submit(false);
     });
     form.addEventListener('input', event => {
-      if (event.target.name !== 'identityConfirmed') changed = true;
+      if (event.target.name !== 'identityConfirmed') touch();
       event.target.setCustomValidity('');
       if (event.target === field('day')) showDay();
       if (event.target === field('reason')) reasonState();
     });
     form.addEventListener('change', event => {
-      if (event.target.name !== 'identityConfirmed') changed = true;
+      if (event.target.name !== 'identityConfirmed') touch();
+      event.target.setCustomValidity('');
       if (event.target === field('group')) {
-        cache.set(group, {disease: field('disease').value, details: readDetails()});
+        // Đổi mẫu nhóm bệnh giữ nguyên bệnh lý và mọi mục đã ghi. Mục không có trong mẫu mới xếp ở cuối.
+        shown = {disease: field('disease').value, details: readDetails().filter(x => x.value || x.status)};
         group = field('group').value;
         showDetails();
       }
+      if (outside && event.target === field('from')) {
+        field('fromOther').hidden = field('from').value !== '*';
+        if (!field('fromOther').hidden) field('fromOther').focus();
+      }
+      if (outside && ['name', 'yob', 'gender', 'hisCode'].includes(event.target.name)) known();
       refresh();
     });
     byReason.forEach((button, i) => button.addEventListener('click', () => {
       field('reason').value = reasons[i];
-      changed = true;
+      touch();
       reasonState();
     }));
     form.querySelector('.hcf-add').addEventListener('click', () => {
@@ -318,10 +370,10 @@
     });
     form.querySelector('[data-draft]')?.addEventListener('click', () => submit(true));
     showDetails();
-    window.hcScan?.intro(form,{readDetails,addRow});
+    window.hcScan?.intro(form,{readDetails,addRow,who:subject});
     showDay();
     reasonState();
     refresh();
   }
-  window.HCForm = {mount, sample};
+  window.HCForm = {mount, sample, carried, plainLabels};
 })();
